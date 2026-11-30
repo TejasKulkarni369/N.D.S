@@ -194,7 +194,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         // the Focus widget opens the "Are you sure?" card
-        if (savedInstanceState == null && getIntent().getBooleanExtra("focus", false)) {
+        if (savedInstanceState == null && getIntent().getBooleanExtra("focus", false)
+                && IntentGuard.valid(this, getIntent())) {
             navBar.postDelayed(this::askFocus, 900);
         }
     }
@@ -233,7 +234,9 @@ public class MainActivity extends AppCompatActivity {
         setIntent(intent);
         int tab = intent.getIntExtra("tab", 0);
         if (tab >= 0 && tab < TAB_COUNT) select(tab);
-        if (intent.getBooleanExtra("focus", false)) navBar.post(this::askFocus);
+        if (intent.getBooleanExtra("focus", false) && IntentGuard.valid(this, intent)) {
+            navBar.post(this::askFocus);
+        }
     }
 
     // the Optimizations mode was changed: update what is already on the screen

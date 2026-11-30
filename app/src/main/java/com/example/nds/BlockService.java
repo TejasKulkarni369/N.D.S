@@ -234,6 +234,7 @@ public class BlockService extends Service {
 
         LimitWarner.check(this, usage);   // 50% and 90% warnings
         GoalWarner.check(this, s);        // screen time goal and opens goals
+        ClockGuard.check(this);           // the phone's date was changed by hand
 
         // a locked app must not stay alive in the background.
         // Every 15 s is enough; every second made other apps restart and lag.

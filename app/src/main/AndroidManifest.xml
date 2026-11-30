@@ -1,264 +1,121 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-
-    <uses-permission
-        android:name="android.permission.PACKAGE_USAGE_STATS"
-        tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission
-        android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission
-        android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
-    <uses-permission
-        android:name="android.permission.WRITE_SECURE_SETTINGS"
-        tools:ignore="ProtectedPermissions" />
-
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
     <queries>
         <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
         <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.HOME" />
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.HOME"/>
         </intent>
         <intent>
-            <action android:name="android.intent.action.DIAL" />
+            <action android:name="android.intent.action.DIAL"/>
         </intent>
         <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.APP_CONTACTS" />
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.APP_CONTACTS"/>
         </intent>
     </queries>
-
-    <application
-        android:allowBackup="true"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="true"
-        android:testOnly="false"
-        android:theme="@style/Theme.NDS.App"
-        tools:targetApi="31">
-
-        <activity
-            android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:theme="@style/Theme.NDS.Starting"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".FocusActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:theme="@style/Theme.NDS.App" />
-
-        <activity-alias
-            android:name=".IconState1"
-            android:enabled="true"
-            android:exported="true"
-            android:icon="@mipmap/ic_state_1"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_state_1"
-            android:targetActivity=".MainActivity">
+    <application android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:testOnly="false" android:theme="@style/Theme.NDS.App" tools:targetApi="31">
+        <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" android:exported="true" android:launchMode="singleTask" android:theme="@style/Theme.NDS.Starting" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".FocusActivity" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" android:exported="false" android:launchMode="singleTask" android:theme="@style/Theme.NDS.App"/>
+        <activity-alias android:name=".IconState1" android:enabled="true" android:exported="true" android:icon="@mipmap/ic_state_1" android:label="@string/app_name" android:roundIcon="@mipmap/ic_state_1" android:targetActivity=".MainActivity">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-
-        <activity-alias
-            android:name=".IconState2"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_state_2"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_state_2"
-            android:targetActivity=".MainActivity">
+        <activity-alias android:name=".IconState2" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_state_2" android:label="@string/app_name" android:roundIcon="@mipmap/ic_state_2" android:targetActivity=".MainActivity">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-
-        <activity-alias
-            android:name=".IconState3"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_state_3"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_state_3"
-            android:targetActivity=".MainActivity">
+        <activity-alias android:name=".IconState3" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_state_3" android:label="@string/app_name" android:roundIcon="@mipmap/ic_state_3" android:targetActivity=".MainActivity">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-
-        <activity-alias
-            android:name=".IconState4"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_state_4"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_state_4"
-            android:targetActivity=".MainActivity">
+        <activity-alias android:name=".IconState4" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_state_4" android:label="@string/app_name" android:roundIcon="@mipmap/ic_state_4" android:targetActivity=".MainActivity">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-
-        <service
-            android:name=".BlockService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Watches the foreground app to enforce user-set app time limits" />
+        <service android:name=".BlockService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Watches the foreground app to enforce user-set app time limits"/>
         </service>
-
-        <service
-            android:name=".NotificationCountService"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <service android:name=".NotificationCountService" android:exported="true" android:label="@string/app_name" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
+                <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
         </service>
-
-        <service
-            android:name=".GuardAccessibilityService"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+        <service android:name=".GuardAccessibilityService" android:exported="true" android:label="@string/app_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <action android:name="android.accessibilityservice.AccessibilityService"/>
             </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_config" />
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config"/>
         </service>
-
-        <receiver
-            android:name=".AdminReceiver"
-            android:exported="true"
-            android:permission="android.permission.BIND_DEVICE_ADMIN">
-            <meta-data
-                android:name="android.app.device_admin"
-                android:resource="@xml/device_admin" />
+        <receiver android:name=".AdminReceiver" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin"/>
             <intent-filter>
-                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/>
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name=".TaskReminderReceiver"
-            android:exported="false" />
-
-        <receiver
-            android:name=".StudyReminderReceiver"
-            android:exported="false" />
-
-        <receiver
-            android:name=".BootReciever"
-            android:exported="true">
+        <receiver android:name=".TaskReminderReceiver" android:exported="false"/>
+        <receiver android:name=".StudyReminderReceiver" android:exported="false"/>
+        <receiver android:name=".BootReciever" android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
-
-        <!-- ===== Home screen widgets ===== -->
-
-        <receiver
-            android:name=".ScreenTimeWidget"
-            android:exported="false"
-            android:icon="@drawable/ic_widget_screen_time"
-            android:label="N.D.S · Screen time">
+        <!--  ===== Home screen widgets =====  -->
+        <receiver android:name=".ScreenTimeWidget" android:exported="false" android:icon="@drawable/ic_widget_screen_time" android:label="N.D.S · Screen time">
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_screen_time_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_screen_time_info"/>
         </receiver>
-
-        <receiver
-            android:name=".TasksWidget"
-            android:exported="false"
-            android:icon="@drawable/ic_widget_tasks"
-            android:label="N.D.S · Tasks">
+        <receiver android:name=".TasksWidget" android:exported="false" android:icon="@drawable/ic_widget_tasks" android:label="N.D.S · Tasks">
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_tasks_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasks_info"/>
         </receiver>
-
-        <receiver
-            android:name=".TimeTableWidget"
-            android:exported="false"
-            android:icon="@drawable/ic_widget_timetable"
-            android:label="N.D.S · Time Table">
+        <receiver android:name=".TimeTableWidget" android:exported="false" android:icon="@drawable/ic_widget_timetable" android:label="N.D.S · Time Table">
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_timetable_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_timetable_info"/>
         </receiver>
-
-        <receiver
-            android:name=".FocusWidget"
-            android:exported="false"
-            android:icon="@drawable/ic_widget_focus"
-            android:label="N.D.S · Focus mode">
+        <receiver android:name=".FocusWidget" android:exported="false" android:icon="@drawable/ic_widget_focus" android:label="N.D.S · Focus mode">
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_focus_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_focus_info"/>
         </receiver>
-
-        <receiver
-            android:name=".AppTimeWidget"
-            android:exported="false"
-            android:icon="@drawable/ic_widget_app_time"
-            android:label="N.D.S · App screen time">
+        <receiver android:name=".AppTimeWidget" android:exported="false" android:icon="@drawable/ic_widget_app_time" android:label="N.D.S · App screen time">
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_app_time_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_app_time_info"/>
         </receiver>
-
-        <activity
-            android:name=".AppTimeWidgetConfigActivity"
-            android:exported="true"
-            android:theme="@style/Theme.NDS.App">
+        <activity android:name=".AppTimeWidgetConfigActivity" android:exported="true" android:theme="@style/Theme.NDS.App">
             <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
             </intent-filter>
         </activity>
-
     </application>
-
 </manifest>
