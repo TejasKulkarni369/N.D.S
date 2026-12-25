@@ -16,26 +16,34 @@ public class StudyStore {
         return c.getSharedPreferences("study", Context.MODE_PRIVATE);
     }
 
-    public static List<StudySlot> load(Context c) {
+    public static synchronized List<StudySlot> load(Context c) {
         List<StudySlot> out = new ArrayList<>();
+        JSONArray arr;
         try {
-            JSONArray arr = new JSONArray(sp(c).getString("list", "[]"));
-            for (int i = 0; i < arr.length(); i++) {
+            arr = new JSONArray(sp(c).getString("list", "[]"));
+        } catch (JSONException e) {
+            return out;
+        }
+        for (int i = 0; i < arr.length(); i++) {
+            try {
                 JSONObject o = arr.getJSONObject(i);
                 List<StudySlot.Chapter> chapters = new ArrayList<>();
                 JSONArray ch = o.optJSONArray("chapters");
                 if (ch != null) {
                     for (int k = 0; k < ch.length(); k++) {
-                        JSONObject chObj = ch.getJSONObject(k);
-                        chapters.add(new StudySlot.Chapter(
-                                chObj.optString("t"), chObj.optBoolean("d")));
+                        try {
+                            JSONObject chObj = ch.getJSONObject(k);
+                            chapters.add(new StudySlot.Chapter(
+                                    chObj.optString("t"), chObj.optBoolean("d")));
+                        } catch (JSONException ignored) {
+                        }
                     }
                 }
                 out.add(new StudySlot(o.getLong("id"), o.getString("subject"),
                         o.getInt("days"), o.getInt("start"), o.getInt("end"),
                         o.optBoolean("notify", true), o.optBoolean("lock", false), chapters));
+            } catch (JSONException ignored) {
             }
-        } catch (JSONException ignored) {
         }
         return out;
     }
@@ -76,7 +84,7 @@ public class StudyStore {
     }
 
     // add a new session, or replace the one with the same id
-    public static void upsert(Context c, StudySlot slot) {
+    public static synchronized void upsert(Context c, StudySlot slot) {
         List<StudySlot> out = new ArrayList<>();
         boolean found = false;
         for (StudySlot s : load(c)) {
@@ -91,7 +99,7 @@ public class StudyStore {
         saveAll(c, out);
     }
 
-    public static void delete(Context c, long id) {
+    public static synchronized void delete(Context c, long id) {
         List<StudySlot> out = new ArrayList<>();
         for (StudySlot s : load(c)) {
             if (s.id != id) out.add(s);

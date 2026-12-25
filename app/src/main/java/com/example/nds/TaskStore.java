@@ -17,27 +17,35 @@ public class TaskStore {
         return c.getSharedPreferences("tasks", Context.MODE_PRIVATE);
     }
 
-    public static List<Task> load(Context c) {
+    public static synchronized List<Task> load(Context c) {
         List<Task> out = new ArrayList<>();
+        JSONArray arr;
         try {
-            JSONArray arr = new JSONArray(sp(c).getString("list", "[]"));
-            for (int i = 0; i < arr.length(); i++) {
+            arr = new JSONArray(sp(c).getString("list", "[]"));
+        } catch (JSONException e) {
+            return out;
+        }
+        for (int i = 0; i < arr.length(); i++) {
+            try {
                 JSONObject o = arr.getJSONObject(i);
 
                 List<Task.Check> checks = new ArrayList<>();
                 JSONArray ca = o.optJSONArray("checks");
                 if (ca != null) {
                     for (int j = 0; j < ca.length(); j++) {
-                        JSONObject co = ca.getJSONObject(j);
-                        checks.add(new Task.Check(co.getString("t"), co.optBoolean("d", false)));
+                        try {
+                            JSONObject co = ca.getJSONObject(j);
+                            checks.add(new Task.Check(co.getString("t"), co.optBoolean("d", false)));
+                        } catch (JSONException ignored) {
+                        }
                     }
                 }
 
                 out.add(new Task(o.getLong("id"), o.getString("title"),
                         o.optString("desc", ""), o.getLong("time"),
                         o.optBoolean("done", false), checks));
+            } catch (JSONException ignored) {
             }
-        } catch (JSONException ignored) {
         }
         Collections.sort(out, (a, b) -> Long.compare(a.timeMs, b.timeMs));
         return out;
@@ -78,7 +86,7 @@ public class TaskStore {
     }
 
     // add a new task, or replace the one with the same id
-    public static void upsert(Context c, Task task) {
+    public static synchronized void upsert(Context c, Task task) {
         List<Task> out = new ArrayList<>();
         boolean found = false;
         for (Task t : load(c)) {
@@ -93,7 +101,7 @@ public class TaskStore {
         saveAll(c, out);
     }
 
-    public static void setDone(Context c, long id, boolean done) {
+    public static synchronized void setDone(Context c, long id, boolean done) {
         List<Task> out = new ArrayList<>();
         for (Task t : load(c)) {
             out.add(t.id == id
@@ -103,7 +111,7 @@ public class TaskStore {
         saveAll(c, out);
     }
 
-    public static void delete(Context c, long id) {
+    public static synchronized void delete(Context c, long id) {
         List<Task> out = new ArrayList<>();
         for (Task t : load(c)) {
             if (t.id != id) out.add(t);

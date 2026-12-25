@@ -39,12 +39,21 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:background="@drawable/glass_card_flat"
-        android:minWidth="56dp"
         android:gravity="center"
+        android:minWidth="56dp"
         android:paddingStart="14dp"
         android:paddingTop="8dp"
         android:paddingEnd="14dp"
         android:paddingBottom="8dp"
         android:textSize="13sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <com.example.nds.IosSwitchView
+        android:id="@+id/permSwitch"
+        android:layout_width="52dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="12dp"
+        android:clickable="false"
+        android:focusable="false" />
 </LinearLayout>

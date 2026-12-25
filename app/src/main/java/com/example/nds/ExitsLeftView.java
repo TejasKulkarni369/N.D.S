@@ -37,6 +37,11 @@ public class ExitsLeftView extends TextView {
     }
 
     private void update() {
+        if (ExitStore.isDisabled(getContext())) {
+            setText("Emergency exits disabled");
+            setTextColor(ContextCompat.getColor(getContext(), R.color.locked));
+            return;
+        }
         int left = ExitStore.left(getContext());
         setText("Emergency exits left this week: " + left + "/" + ExitStore.WEEKLY);
         setTextColor(ContextCompat.getColor(getContext(),

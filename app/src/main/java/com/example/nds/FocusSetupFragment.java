@@ -54,7 +54,7 @@ public class FocusSetupFragment extends Fragment {
             swToggle.setText(running ? "Pause" : (ms > 0 ? "Resume" : "Start"));
             swReset.setAlpha(ms > 0 ? 1f : 0.4f);
 
-            handler.postDelayed(this, 100);
+            if (running) handler.postDelayed(this, 100);
         }
     };
 
@@ -83,8 +83,14 @@ public class FocusSetupFragment extends Fragment {
             Context ctx = requireContext();
             if (StopwatchStore.isRunning(ctx)) StopwatchStore.pause(ctx);
             else StopwatchStore.start(ctx);
+            handler.removeCallbacks(swTick);
+            handler.post(swTick);
         });
-        swReset.setOnClickListener(b -> StopwatchStore.reset(requireContext()));
+        swReset.setOnClickListener(b -> {
+            StopwatchStore.reset(requireContext());
+            handler.removeCallbacks(swTick);
+            handler.post(swTick);
+        });
 
         v.findViewById(R.id.preset25).setOnClickListener(b -> setTime(0, 25, 0));
         v.findViewById(R.id.preset60).setOnClickListener(b -> setTime(1, 0, 0));

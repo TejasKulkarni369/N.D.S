@@ -37,12 +37,6 @@ public class StudySlot {
         this.chapters = (chapters == null) ? new ArrayList<>() : chapters;
     }
 
-    // old form, kept so nothing else breaks
-    public StudySlot(long id, String subject, int dayMask, int startMin, int endMin,
-                     boolean notify) {
-        this(id, subject, dayMask, startMin, endMin, notify, false, null);
-    }
-
     // day: 0 = Monday ... 6 = Sunday
     public boolean onDay(int day) {
         return (dayMask & (1 << day)) != 0;

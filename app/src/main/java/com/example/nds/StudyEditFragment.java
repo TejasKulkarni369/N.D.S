@@ -388,9 +388,6 @@ public class StudyEditFragment extends Fragment {
                 }
             }
             subject.setSelection(subject.getText().length());
-            if (announce) {
-                Toast.makeText(ctx, "Draft restored", Toast.LENGTH_SHORT).show();
-            }
         } catch (Exception e) {
             DraftStore.clear(ctx, draftKey());
         }
@@ -465,7 +462,7 @@ public class StudyEditFragment extends Fragment {
         if (focus != null) {
             InputMethodManager imm =
                     (InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
+            if (imm != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
         }
         ((MainActivity) requireActivity()).closeEditor();
     }

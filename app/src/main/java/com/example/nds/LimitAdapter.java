@@ -54,7 +54,7 @@ public class LimitAdapter extends RecyclerView.Adapter<LimitAdapter.VH> {
         AppUsage u = items.get(position);
         Context ctx = h.itemView.getContext();
 
-        boolean locked = u.usedMin >= u.limitMin;
+        boolean locked = u.limitMin > 0 && u.usedMin >= u.limitMin;
         int pending = LimitStore.getPending(ctx, u.pkg);
 
         h.name.setText(u.name);

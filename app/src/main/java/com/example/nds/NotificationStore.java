@@ -7,28 +7,28 @@ import android.provider.Settings;
 
 import androidx.core.app.NotificationManagerCompat;
 
-import java.time.LocalDate;
-
 public class NotificationStore {
 
     private static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("notifs", Context.MODE_PRIVATE);
     }
 
-    public static void add(Context c, String pkg) {
+    public static synchronized void add(Context c, String pkg) {
         SharedPreferences sp = sp(c);
-        String day = LocalDate.now().toString();
+        String day = TrustedClock.today(c);
+        String storedDay = sp.getString("_day", "");
         SharedPreferences.Editor e = sp.edit();
-        if (!day.equals(sp.getString("_day", ""))) {
+        boolean sameDay = day.equals(storedDay);
+        if (!sameDay) {
             e.clear().putString("_day", day);        // new day: forget old counts
         }
         String key = day + "|" + pkg;
-        int n = day.equals(sp.getString("_day", "")) ? sp.getInt(key, 0) : 0;
+        int n = sameDay ? sp.getInt(key, 0) : 0;
         e.putInt(key, n + 1).apply();
     }
 
     public static int today(Context c, String pkg) {
-        return sp(c).getInt(LocalDate.now().toString() + "|" + pkg, 0);
+        return sp(c).getInt(TrustedClock.today(c) + "|" + pkg, 0);
     }
 
     public static boolean hasAccess(Context c) {
@@ -37,8 +37,11 @@ public class NotificationStore {
     }
 
     public static void openSettings(Context c) {
-        Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        c.startActivity(i);
+        try {
+            Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Exception ignored) {
+        }
     }
 }

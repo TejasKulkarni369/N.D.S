@@ -135,7 +135,7 @@ public class RemindersFragment extends Fragment {
         quickText.setText("");
         InputMethodManager imm =
                 (InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
-        imm.hideSoftInputFromWindow(quickText.getWindowToken(), 0);
+        if (imm != null) imm.hideSoftInputFromWindow(quickText.getWindowToken(), 0);
         Toast.makeText(ctx, "I will remind you at "
                 + DateFormat.getTimeFormat(ctx).format(new Date(at)), Toast.LENGTH_SHORT).show();
         refreshQuick();

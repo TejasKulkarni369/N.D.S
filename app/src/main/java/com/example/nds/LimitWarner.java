@@ -13,7 +13,6 @@ import android.net.Uri;
 
 import androidx.core.app.NotificationCompat;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public class LimitWarner {
@@ -25,7 +24,7 @@ public class LimitWarner {
     // called every second: warns once at 50% and once at 90% of each app's limit, per day
     public static void check(Context ctx, List<AppUsage> usage) {
         SharedPreferences sp = sp(ctx);
-        String day = LocalDate.now().toString();
+        String day = TrustedClock.today(ctx);
         if (!day.equals(sp.getString("day", ""))) {
             sp.edit().clear().putString("day", day).apply();   // new day: warn again
         }
@@ -58,6 +57,7 @@ public class LimitWarner {
         int soundRes = last ? R.raw.limit_warn_90 : R.raw.limit_warn_50;
 
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
         Uri sound = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE
                 + "://" + ctx.getPackageName() + "/" + soundRes);
         AudioAttributes attrs = new AudioAttributes.Builder()

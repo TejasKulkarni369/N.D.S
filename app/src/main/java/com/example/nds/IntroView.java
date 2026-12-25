@@ -168,21 +168,36 @@ public class IntroView extends View {
         canvas.drawText(tagline, cx, tagY, tagPaint);
     }
 
+    private ValueAnimator anim;
+    private boolean detached = false;
+
     public void start(Runnable onRevealStart) {
-        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-        a.setDuration(Motion.ms(getContext(), DURATION));
-        a.setInterpolator(new LinearInterpolator());
-        a.addUpdateListener(an -> {
+        if (anim != null) anim.cancel();
+        detached = false;
+        anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(Motion.ms(getContext(), DURATION));
+        anim.setInterpolator(new LinearInterpolator());
+        anim.addUpdateListener(an -> {
             t = (float) an.getAnimatedValue();
             invalidate();
         });
-        a.addListener(new AnimatorListenerAdapter() {
+        anim.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                exit(onRevealStart);
+                if (!detached) exit(onRevealStart);
             }
         });
-        a.start();
+        anim.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        detached = true;
+        if (anim != null) {
+            anim.cancel();
+            anim = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     private void exit(Runnable onRevealStart) {

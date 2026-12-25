@@ -23,6 +23,7 @@ public class IconManager {
             AppUsage u = UsageRepository.usageFor(ctx, s, en.getKey());
             if (u == null) continue;
             long limitMs = u.limitMin * 60000L;
+            if (limitMs <= 0) continue;
             int pct = (int) Math.min(100, en.getValue() * 100 / limitMs);
             if (pct > best) best = pct;
         }

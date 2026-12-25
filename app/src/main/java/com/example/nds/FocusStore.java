@@ -25,6 +25,7 @@ public class FocusStore {
                 .putLong("startAt", now)
                 .putLong("endAt", now + durationMs)
                 .putString("apps", TextUtils.join(",", pkgs))
+                .putBoolean("exited", false)
                 .apply();
         WidgetUpdater.update(c, FocusWidget.class);
     }

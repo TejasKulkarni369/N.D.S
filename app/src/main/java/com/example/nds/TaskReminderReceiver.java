@@ -20,11 +20,15 @@ public class TaskReminderReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
+        if (intent == null) return;
         String title = intent.getStringExtra("title");
         long id = intent.getLongExtra("id", 0);
+        Task t = TaskStore.get(ctx, id);
+        if (t == null || t.done) return;   // deleted or already completed
         int code = (int) (id & 0x7fffffff);
 
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
         nm.deleteNotificationChannel("tasks");
 
         Uri sound = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE

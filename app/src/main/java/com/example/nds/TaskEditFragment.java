@@ -120,7 +120,8 @@ public class TaskEditFragment extends Fragment {
                     cal.set(Calendar.MINUTE, minute);
                     updateLabels();
                 },
-                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), false).show());
+                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE),
+                android.text.format.DateFormat.is24HourFormat(requireContext())).show());
 
         v.findViewById(R.id.editAddCheck).setOnClickListener(b -> addCheck());
         newCheck.setOnEditorActionListener((tv, actionId, ev) -> {
@@ -235,9 +236,6 @@ public class TaskEditFragment extends Fragment {
                 }
             }
             title.setSelection(title.getText().length());
-            if (announce) {
-                Toast.makeText(ctx, "Draft restored", Toast.LENGTH_SHORT).show();
-            }
         } catch (JSONException e) {
             DraftStore.clear(ctx, draftKey());
         }
@@ -356,7 +354,7 @@ public class TaskEditFragment extends Fragment {
         if (focus != null) {
             InputMethodManager imm =
                     (InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
+            if (imm != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
         }
         ((MainActivity) requireActivity()).closeEditor();
     }

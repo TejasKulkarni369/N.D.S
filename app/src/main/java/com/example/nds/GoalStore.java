@@ -24,7 +24,7 @@ public class GoalStore {
     // all the goals, read once and kept (the guard asks for them every second)
     private static volatile Map<String, ?> cache = null;
 
-    private static Map<String, ?> all(Context c) {
+    private static synchronized Map<String, ?> all(Context c) {
         Map<String, ?> m = cache;
         if (m == null) {
             m = new java.util.HashMap<>(sp(c).getAll());
@@ -38,10 +38,10 @@ public class GoalStore {
         return o instanceof Integer ? (Integer) o : def;
     }
 
-    // every change goes through here: the preferences are saved and the cache is dropped
-    private static SharedPreferences.Editor edit(Context c) {
+    // apply first so the in-memory SharedPreferences map is updated before cache is dropped
+    private static void apply(SharedPreferences.Editor e) {
+        e.apply();
         cache = null;
-        return sp(c).edit();
     }
 
     // ---------- screen time, per weekday (0 = Monday ... 6 = Sunday) ----------
@@ -52,14 +52,14 @@ public class GoalStore {
 
     public static void setScreenMin(Context c, int day, int min) {
         min = Math.max(0, Math.min(MAX_SCREEN_MIN, min));
-        edit(c).putInt("screen_" + day, min).apply();
+        apply(sp(c).edit().putInt("screen_" + day, min));
     }
 
     public static void setScreenAll(Context c, int min) {
         min = Math.max(0, Math.min(MAX_SCREEN_MIN, min));
-        SharedPreferences.Editor e = edit(c);
+        SharedPreferences.Editor e = sp(c).edit();
         for (int d = 0; d < 7; d++) e.putInt("screen_" + d, min);
-        e.apply();
+        apply(e);
     }
 
     // today's goal in minutes (0 = none)
@@ -77,7 +77,7 @@ public class GoalStore {
     }
 
     public static void setAppType(Context c, String pkg, int type) {
-        edit(c).putInt("apptype_" + pkg, type).apply();
+        apply(sp(c).edit().putInt("apptype_" + pkg, type));
     }
 
     // minutes per day (0 = none)
@@ -87,10 +87,10 @@ public class GoalStore {
 
     public static void setAppTimeMin(Context c, String pkg, int min) {
         min = Math.max(0, Math.min(MAX_SCREEN_MIN, min));
-        SharedPreferences.Editor e = edit(c);
+        SharedPreferences.Editor e = sp(c).edit();
         if (min == 0) e.remove("apptime_" + pkg);
         else e.putInt("apptime_" + pkg, min);
-        e.apply();
+        apply(e);
     }
 
     // Phone, Contacts, the home screen, system parts and N.D.S itself can have a goal (a warning)
@@ -109,7 +109,7 @@ public class GoalStore {
     }
 
     public static void setLock(Context c, String pkg, boolean on) {
-        edit(c).putBoolean("lock_" + pkg, on).apply();
+        apply(sp(c).edit().putBoolean("lock_" + pkg, on));
     }
 
     // the goal that counts for this app: the one of the chosen type (0 = no goal)
@@ -140,9 +140,9 @@ public class GoalStore {
 
     public static void setOpens(Context c, String pkg, int n) {
         n = Math.max(0, Math.min(MAX_OPENS, n));
-        SharedPreferences.Editor e = edit(c);
+        SharedPreferences.Editor e = sp(c).edit();
         if (n == 0) e.remove("opens_" + pkg);
         else e.putInt("opens_" + pkg, n);
-        e.apply();
+        apply(e);
     }
 }

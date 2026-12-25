@@ -21,21 +21,17 @@ public class GoalWarner {
         return c.getApplicationContext().getSharedPreferences("goal_warned", Context.MODE_PRIVATE);
     }
 
-    private static String today() {
-        return String.valueOf(java.time.LocalDate.now().toEpochDay());
-    }
-
     // today's warnings that were already shown: kept in memory, saved only when one is added
     private static String doneDay = null;
     private static Set<String> doneSet = null;
 
-    public static void check(Context c, UsageRepository.Snapshot s) {
+    public static synchronized void check(Context c, UsageRepository.Snapshot s) {
         int screenGoal = GoalStore.screenTodayMin(c);
         Set<String> apps = GoalStore.goalApps(c);
         if (screenGoal <= 0 && apps.isEmpty()) return;   // nothing to watch: do no work
 
         SharedPreferences p = sp(c);
-        String day = today();
+        String day = TrustedClock.today(c);
         if (doneSet == null || !day.equals(doneDay)) {   // first call, or a new day
             boolean sameDay = day.equals(p.getString("day", ""));
             doneSet = sameDay ? new HashSet<>(p.getStringSet("done", new HashSet<>())) : new HashSet<>();
@@ -130,10 +126,11 @@ public class GoalWarner {
         Intent open = new Intent(c, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                 | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pi = PendingIntent.getActivity(c, 7000 + (key.hashCode() & 0xFFF), open,
+        int code = 7000 + (key.hashCode() & 0xFFFF);
+        PendingIntent pi = PendingIntent.getActivity(c, code, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        nm.notify(7000 + (key.hashCode() & 0xFFF), new NotificationCompat.Builder(c, CHANNEL)
+        nm.notify(code, new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .setContentTitle(title)
                 .setContentText(text)

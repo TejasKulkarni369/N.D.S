@@ -64,10 +64,6 @@ public class MainActivity extends AppCompatActivity {
                                                       @androidx.annotation.Nullable Bundle s) {
                         GlassLite.apply(MainActivity.this, v);
                         Calm.lists(v);   // no blinking rows in lists that refresh every second
-                        View remindersCard = v.findViewById(R.id.tasksReminders);   // on the Tasks page
-                        if (remindersCard != null) {
-                            remindersCard.setOnClickListener(x -> openReminders());
-                        }
                         Press.apply(v);  // cards and buttons dip under the finger
                         View reminder = v.findViewById(R.id.permCard);   // the Home reminder card
                         if (reminder != null) {
@@ -268,7 +264,7 @@ public class MainActivity extends AppCompatActivity {
 
     // the first time the app is opened after installing: tour of every feature
     private void maybeStartTour() {
-        if (isFinishing() || tour != null) return;
+        if (isFinishing() || isDestroyed() || tour != null) return;
         if (FocusStore.isActive(this)) return;
 
         // first launch (also after an update): choose the Distracting apps. Shown once.
@@ -291,6 +287,7 @@ public class MainActivity extends AppCompatActivity {
 
     // "Are you sure you wanna enter Focus mode?"  Yes / No
     private void askFocus() {
+        if (isFinishing() || isDestroyed()) return;
         if (getSupportFragmentManager().getBackStackEntryCount() > 0) return;
 
         if (FocusStore.isActive(this)) {

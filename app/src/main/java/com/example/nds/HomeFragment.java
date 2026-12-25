@@ -72,6 +72,9 @@ public class HomeFragment extends Fragment {
         // tapping Today's balance lists every app used today
         v.findViewById(R.id.balanceCard).setOnClickListener(
                 b -> ((MainActivity) requireActivity()).openUsedToday());
+        // tapping Emergency exits opens its history & disable option
+        v.findViewById(R.id.exitsCard).setOnClickListener(
+                b -> ExitHistoryDialog.show(requireActivity()));
         return v;
     }
 
@@ -102,11 +105,6 @@ public class HomeFragment extends Fragment {
                         "Make N.D.S a device admin so Android refuses to uninstall it while limits are on.",
                         "Turn on", false,
                         b -> startActivityForResult(GuardUtils.adminIntent(ctx), 1));
-            } else if (!GuardUtils.isAccessibilityOn(ctx)) {
-                showPerm("Lock the settings screens",
-                        "Turn on N.D.S under Accessibility. It then blocks the uninstall and permission screens once a limit is used up.",
-                        "Turn on", false,
-                        b -> GuardUtils.openAccessibilitySettings(ctx));
             } else {
                 permCard.setVisibility(View.GONE);
             }

@@ -22,7 +22,7 @@ public class LimitStore {
         SharedPreferences sp = sp(c);
         int pending = sp.getInt("pending_" + pkg, 0);
         String day = sp.getString("pendingDay_" + pkg, "");
-        if (pending > 0 && LocalDate.now().toString().compareTo(day) >= 0) {
+        if (pending > 0 && TrustedClock.today(c).compareTo(day) >= 0) {
             sp.edit()
                     .putInt("limit_" + pkg, pending)
                     .remove("pending_" + pkg)
@@ -49,7 +49,8 @@ public class LimitStore {
                     .remove("pendingDay_" + pkg);
         } else {
             e.putInt("pending_" + pkg, target)
-                    .putString("pendingDay_" + pkg, LocalDate.now().plusDays(1).toString());
+                    .putString("pendingDay_" + pkg,
+                            LocalDate.parse(TrustedClock.today(c)).plusDays(1).toString());
         }
         e.apply();
     }

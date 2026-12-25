@@ -4,7 +4,7 @@
     "type": "APK",
     "kind": "Directory"
   },
-  "applicationId": "com.app.NDS",
+  "applicationId": "com.nds",
   "variantName": "release",
   "elements": [
     {
@@ -12,7 +12,7 @@
       "filters": [],
       "attributes": [],
       "versionCode": 4,
-      "versionName": "4.3.1",
+      "versionName": "4.4",
       "outputFile": "app-release.apk"
     }
   ],

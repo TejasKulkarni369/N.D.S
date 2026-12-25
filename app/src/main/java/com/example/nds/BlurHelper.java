@@ -35,7 +35,11 @@ public class BlurHelper {
         veil.setScaleType(ImageView.ScaleType.FIT_XY);
         ((ViewGroup) root).addView(veil, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        dialog.setOnDismissListener(d -> ((ViewGroup) root).removeView(veil));
+        dialog.setOnDismissListener(d -> {
+            ((ViewGroup) root).removeView(veil);
+            veil.setImageDrawable(null);
+            if (!blurred.isRecycled()) blurred.recycle();
+        });
     }
 
     private static Bitmap blurredCopy(View v) {

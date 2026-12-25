@@ -14,9 +14,6 @@ import java.util.List;
 
 public class GuardAccessibilityService extends AccessibilityService {
 
-    // protection turns on when any limit is this percent used
-    private static final int PROTECT_PERCENT = 90;
-
     // screens that could undo the protection (matched on the screen's class name)
     private static final String[] SENSITIVE = {
             "InstalledAppDetails", "AppInfo", "AppDetails", "ApplicationsDetails",
@@ -106,12 +103,13 @@ public class GuardAccessibilityService extends AccessibilityService {
     }
 
     private void checkScreen() {
-        if (!watching) return;
+        if (!watching || stopPkg != null) return;   // do not interfere with our own Force stop flow
 
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return;
-        // the app name is "N.D.S" in every language
-        boolean mentionsUs = !root.findAccessibilityNodeInfosByText("N.D.S").isEmpty();
+        // match the app name ("N.D.S") or package name ("com.nds")
+        boolean mentionsUs = !root.findAccessibilityNodeInfosByText(getString(R.string.app_name)).isEmpty()
+                || !root.findAccessibilityNodeInfosByText(getPackageName()).isEmpty();
         if (!mentionsUs) return;
 
         if (!isProtectedNow()) {
@@ -125,17 +123,9 @@ public class GuardAccessibilityService extends AccessibilityService {
     }
 
     // true if any Distracting app used PROTECT_PERCENT or more of its limit today,
-    // if today's emergency bypass was used, or while Focus mode is on
+    // if a goal lock is active, if today's emergency bypass was used, or while Focus mode is on
     private boolean isProtectedNow() {
-        if (FocusStore.isActive(this)) return true;
-        if (BypassStore.usedToday(this)) return true;
-
-        UsageRepository.Snapshot s = UsageRepository.snapshot(this);
-        for (AppUsage u : UsageRepository.usageList(this, s)) {
-            long limitMs = u.limitMin * 60000L;
-            if (u.usedMs * 100 >= limitMs * PROTECT_PERCENT) return true;
-        }
-        return false;
+        return Protection.isActive(this);
     }
 
     // ---------------------------------------------------------------------

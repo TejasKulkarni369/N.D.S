@@ -44,53 +44,9 @@
         android:background="@drawable/glass_card"
         android:lineSpacingExtra="4dp"
         android:padding="16dp"
-        android:text="Add your work with a time. A reminder pops up when the time arrives."
+        android:text="Add tasks with checkpoints or quick and daily reminders."
         android:textColor="@color/text_dim"
         android:textSize="13sp" />
-
-    <!-- Reminders: a quick one (in a few minutes) and daily ones -->
-            <LinearLayout
-                android:id="@+id/tasksReminders"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/glass_card_accent"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Quick and daily reminders"
-                        android:textColor="@color/text"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="A quick reminder in a few minutes, or one every day."
-                        android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="8dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_chevron" />
-            </LinearLayout>
 
             <FrameLayout
             android:minHeight="220dp"
@@ -111,8 +67,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="No tasks yet.\
-Tap Add task to schedule one."
+            android:text="No tasks yet.\nTap Add to create a task or reminder."
             android:textColor="@color/text_dim"
             android:textSize="14sp"
             android:visibility="gone" />
@@ -122,16 +77,128 @@ Tap Add task to schedule one."
 </LinearLayout>
 </androidx.core.widget.NestedScrollView>
 
-<!-- pinned to the nav bar: always visible, never scrolls away -->
-<FrameLayout
+<!-- dismisses the hovering Add options when tapped outside -->
+<View
+    android:id="@+id/addScrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:alpha="0"
+    android:background="#88000000"
+    android:clickable="true"
+    android:focusable="true"
+    android:visibility="gone" />
+
+<!-- pinned to the nav bar: single Add button with two hovering options above it -->
+<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="bottom"
     android:background="@drawable/pinned_fade"
+    android:orientation="vertical"
     android:paddingStart="20dp"
     android:paddingTop="18dp"
     android:paddingEnd="20dp"
     android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:id="@+id/addMenu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/optAddTask"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/glass_sheet"
+            android:clickable="true"
+            android:elevation="12dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="14dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Add a task"
+                    android:textColor="@color/text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Work with a time and checkpoints"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/optAddReminder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/glass_sheet"
+            android:clickable="true"
+            android:elevation="12dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="14dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Add reminder"
+                    android:textColor="@color/text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Quick reminder or daily reminder"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chevron" />
+        </LinearLayout>
+    </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/addTaskBtn"
@@ -142,10 +209,10 @@ Tap Add task to schedule one."
         android:outlineSpotShadowColor="@color/orange"
         android:paddingTop="16dp"
         android:paddingBottom="16dp"
-        android:text="Add task"
+        android:text="Add"
         android:textColor="@color/on_orange"
         android:textStyle="bold"
         app:backgroundTint="@color/orange"
         app:cornerRadius="20dp" />
-</FrameLayout>
+</LinearLayout>
 </FrameLayout>

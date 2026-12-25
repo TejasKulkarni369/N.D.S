@@ -18,8 +18,10 @@ import java.util.List;
 public class TasksFragment extends Fragment {
 
     private RecyclerView list;
-    private View empty;
+    private View empty, addMenu, addScrim;
+    private com.google.android.material.button.MaterialButton addBtn;
     private TaskAdapter adapter;
+    private boolean menuOpen = false;
 
     @Nullable
     @Override
@@ -84,10 +86,73 @@ public class TasksFragment extends Fragment {
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
 
-// "Add task" opens the separate task page
-        v.findViewById(R.id.addTaskBtn).setOnClickListener(
-                b -> ((MainActivity) requireActivity()).openTaskEditor(0));
+        // single Add button: toggles two hovering options ("Add a task" / "Add reminder")
+        addBtn = v.findViewById(R.id.addTaskBtn);
+        addMenu = v.findViewById(R.id.addMenu);
+        addScrim = v.findViewById(R.id.addScrim);
+
+        addBtn.setOnClickListener(b -> setMenuOpen(!menuOpen, true));
+        addScrim.setOnClickListener(b -> setMenuOpen(false, true));
+        v.findViewById(R.id.optAddTask).setOnClickListener(b -> {
+            setMenuOpen(false, false);
+            ((MainActivity) requireActivity()).openTaskEditor(0);
+        });
+        v.findViewById(R.id.optAddReminder).setOnClickListener(b -> {
+            setMenuOpen(false, false);
+            ((MainActivity) requireActivity()).openReminders();
+        });
         return v;
+    }
+
+    private void setMenuOpen(boolean open, boolean animate) {
+        if (addMenu == null || addScrim == null || addBtn == null) return;
+        menuOpen = open;
+        addBtn.setText(open ? "Close" : "Add");
+        addMenu.animate().cancel();
+        addScrim.animate().cancel();
+
+        float rise = 18 * getResources().getDisplayMetrics().density;
+        boolean doAnim = animate && getContext() != null && Motion.on(getContext());
+
+        if (open) {
+            addScrim.setVisibility(View.VISIBLE);
+            addMenu.setVisibility(View.VISIBLE);
+            if (doAnim) {
+                addScrim.setAlpha(0f);
+                addScrim.animate().alpha(1f)
+                        .setDuration(Motion.ms(requireContext(), 180)).start();
+                addMenu.setAlpha(0f);
+                addMenu.setTranslationY(rise);
+                addMenu.animate().alpha(1f).translationY(0f)
+                        .setDuration(Motion.ms(requireContext(), 240))
+                        .setInterpolator(Motion.DECEL).start();
+            } else {
+                addScrim.setAlpha(1f);
+                addMenu.setAlpha(1f);
+                addMenu.setTranslationY(0f);
+            }
+        } else {
+            if (doAnim) {
+                addScrim.animate().alpha(0f)
+                        .setDuration(Motion.ms(requireContext(), 160))
+                        .withEndAction(() -> addScrim.setVisibility(View.GONE)).start();
+                addMenu.animate().alpha(0f).translationY(rise)
+                        .setDuration(Motion.ms(requireContext(), 180))
+                        .setInterpolator(Motion.ACCEL)
+                        .withEndAction(() -> addMenu.setVisibility(View.GONE)).start();
+            } else {
+                addScrim.setAlpha(0f);
+                addScrim.setVisibility(View.GONE);
+                addMenu.setAlpha(0f);
+                addMenu.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (menuOpen) setMenuOpen(false, false);
     }
 
 

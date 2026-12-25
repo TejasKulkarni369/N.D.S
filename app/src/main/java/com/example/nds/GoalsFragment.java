@@ -257,18 +257,25 @@ public class GoalsFragment extends Fragment {
         RecyclerView list = dlg.findViewById(R.id.pickList);
         list.setLayoutManager(new LinearLayoutManager(ctx));
 
+        final String[] query = {""};
+        final PickAdapter[] holder = new PickAdapter[1];
+        AppSearch.bind(dlg.findViewById(R.id.pickSearch), q -> {
+            query[0] = q;
+            if (holder[0] != null) holder[0].filter(q);
+        });
+
         Context app = ctx.getApplicationContext();
         Io.run(() -> {
             List<AppList.Item> items = new ArrayList<>();
             for (AppList.Item it : AppList.load(app)) {
                 if (!pkgs.contains(it.pkg)) items.add(it);
             }
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
-                if (!dlg.isShowing()) return;
+            Io.ui(getActivity(), () -> {
+                if (!isAdded() || !dlg.isShowing()) return;
                 PickAdapter pick = new PickAdapter(items, dlg);
+                holder[0] = pick;
                 list.setAdapter(pick);
-                AppSearch.bind(dlg.findViewById(R.id.pickSearch), pick::filter);
+                pick.filter(query[0]);   // apply anything typed while the apps loaded
             });
         });
 
@@ -325,6 +332,7 @@ public class GoalsFragment extends Fragment {
             h.name.setText(it.label);
             h.icon.setImageDrawable(AppIcons.get(h.itemView.getContext(), it.pkg));
             h.itemView.setOnClickListener(x -> {
+                if (!isAdded()) return;
                 GoalStore.setOpens(requireContext(), it.pkg, 5);   // starts at 5 opens a day
                 if (!pkgs.contains(it.pkg)) pkgs.add(it.pkg);
                 dlg.dismiss();

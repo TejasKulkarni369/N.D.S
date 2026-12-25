@@ -78,7 +78,7 @@ public class AppUsageAdapter extends RecyclerView.Adapter<AppUsageAdapter.VH> {
     public void onBindViewHolder(@NonNull VH h, int position) {
         AppUsage u = items.get(position);
         Context ctx = h.itemView.getContext();
-        boolean locked = u.usedMin >= u.limitMin;
+        boolean locked = u.limitMin > 0 && u.usedMin >= u.limitMin;
 
         h.name.setText(u.name);
 
@@ -88,8 +88,11 @@ public class AppUsageAdapter extends RecyclerView.Adapter<AppUsageAdapter.VH> {
         // only swap the card background when the state changes (avoids flicker)
         Object lastState = h.itemView.getTag();
         if (lastState == null || (Boolean) lastState != locked) {
-            h.itemView.setBackgroundResource(
-                    locked ? R.drawable.glass_card_locked : R.drawable.glass_card);
+            boolean lite = Perf.lite(ctx);
+            int bg = locked
+                    ? (lite ? R.drawable.glass_card_locked_lite : R.drawable.glass_card_locked)
+                    : (lite ? R.drawable.glass_card_lite : R.drawable.glass_card);
+            h.itemView.setBackgroundResource(bg);
             h.itemView.setTag(locked);
         }
 
@@ -108,7 +111,7 @@ public class AppUsageAdapter extends RecyclerView.Adapter<AppUsageAdapter.VH> {
                     + UsageRepository.formatMinutes(u.limitMin));
             h.time.setTextColor(ContextCompat.getColor(ctx, R.color.orange_soft));
             h.bar.setBarColor(orange);
-            h.bar.setProgress(u.usedMs / (u.limitMin * 60000f));
+            h.bar.setProgress(u.limitMin > 0 ? u.usedMs / (u.limitMin * 60000f) : 0f);
         }
 
         h.itemView.setOnClickListener(v -> listener.onClick(u));

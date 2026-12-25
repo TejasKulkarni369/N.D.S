@@ -21,6 +21,6 @@ public class Io {
 
     // back on the main thread, only if the screen is still there
     public static void ui(Activity a, Runnable r) {
-        if (a != null && !a.isFinishing()) a.runOnUiThread(r);
+        if (a != null && !a.isFinishing() && !a.isDestroyed()) a.runOnUiThread(r);
     }
 }

@@ -143,6 +143,11 @@ public class FocusActivity extends AppCompatActivity {
     }
 
     private void refreshExitLabel() {
+        if (ExitStore.isDisabled(this)) {
+            exitBtn.setText("Emergency Exit · disabled");
+            exitBtn.setAlpha(0.45f);
+            return;
+        }
         int left = ExitStore.left(this);
         exitBtn.setText(left > 0
                 ? "Emergency Exit · " + left + " left this week"
@@ -152,6 +157,10 @@ public class FocusActivity extends AppCompatActivity {
 
     // "Are you sure this is an emergency situation?"  Yes, Exit / No
     private void askExit() {
+        if (ExitStore.isDisabled(this)) {
+            Toast.makeText(this, "Emergency Exit is disabled.", Toast.LENGTH_LONG).show();
+            return;
+        }
         int left = ExitStore.left(this);
         if (left <= 0) {
             Toast.makeText(this, "No emergency exits left. They come back on Monday.",
@@ -183,6 +192,7 @@ public class FocusActivity extends AppCompatActivity {
 
     // end Focus now and use one of this week's exits
     private void doExit() {
+        if (ExitStore.isDisabled(this)) return;
         ExitStore.use(this);
         FocusStore.exitNow(this);
         StudyLock.skipCurrent(this);   // a Schedule lock-in does not start again today

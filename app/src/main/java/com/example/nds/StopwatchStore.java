@@ -2,6 +2,7 @@ package com.example.nds;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 
 public class StopwatchStore {
 
@@ -13,25 +14,27 @@ public class StopwatchStore {
     public static long elapsedMs(Context c) {
         SharedPreferences sp = sp(c);
         long acc = sp.getLong("acc", 0);
-        long since = sp.getLong("since", 0);
-        return (since == 0) ? acc : acc + (System.currentTimeMillis() - since);
+        long since = sp.getLong("sinceEl", 0);
+        if (since == 0) return acc;
+        long now = SystemClock.elapsedRealtime();
+        return (now < since) ? acc : acc + (now - since);
     }
 
     public static boolean isRunning(Context c) {
-        return sp(c).getLong("since", 0) != 0;
+        return sp(c).getLong("sinceEl", 0) != 0;
     }
 
     public static void start(Context c) {
         if (isRunning(c)) return;
-        sp(c).edit().putLong("since", System.currentTimeMillis()).apply();
+        sp(c).edit().putLong("sinceEl", SystemClock.elapsedRealtime()).apply();
     }
 
     public static void pause(Context c) {
         long e = elapsedMs(c);
-        sp(c).edit().putLong("acc", e).putLong("since", 0).apply();
+        sp(c).edit().putLong("acc", e).putLong("sinceEl", 0).remove("since").apply();
     }
 
     public static void reset(Context c) {
-        sp(c).edit().putLong("acc", 0).putLong("since", 0).apply();
+        sp(c).edit().putLong("acc", 0).putLong("sinceEl", 0).remove("since").apply();
     }
 }

@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.SystemClock;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -45,7 +46,7 @@ public class UsageRepository {
 
     @SuppressWarnings("deprecation")
     private static synchronized void refreshCache(Context ctx) {
-        long now = System.currentTimeMillis();
+        long now = SystemClock.elapsedRealtime();
         if (launchable != null && now - cachedAt < 5 * 60000L) return;
 
         PackageManager pm = ctx.getPackageManager();
@@ -90,6 +91,7 @@ public class UsageRepository {
 
     // ---- incremental tracking: the whole day is read ONCE, after that only new events ----
     private static final Object TRACK_LOCK = new Object();
+    private static String trkDayKey = null;         // trusted day string this state belongs to
     private static long trkDay = 0;                 // midnight this state belongs to
     private static long trkLastTs = 0;              // newest event time already processed
     private static final Map<String, Long> trkDone = new HashMap<>();      // closed sessions today
@@ -164,9 +166,10 @@ public class UsageRepository {
         synchronized (TRACK_LOCK) {
             long now = System.currentTimeMillis();
             long midnight = trkMidnight();
+            String dayKey = TrustedClock.today(ctx);
 
-            // new day (or the clock/date changed): start again from midnight
-            if (trkDay != midnight) {
+            // new day (by the trusted clock): start again from midnight
+            if (!dayKey.equals(trkDayKey)) {
                 trkDone.clear();
                 trkOpens.clear();
                 trkSeen.clear();
@@ -175,6 +178,7 @@ public class UsageRepository {
                 trkCurStart = 0;
                 trkPausedPkg = null;
                 trkPausedAt = 0;
+                trkDayKey = dayKey;
                 trkDay = midnight;
                 trkLastTs = midnight;
             }
@@ -184,17 +188,20 @@ public class UsageRepository {
 
             // first call: the whole day. After that: only the last moments (1.5 s overlap, deduped)
             long begin = Math.max(trkDay, trkLastTs - 1500);
-            UsageEvents events = usm.queryEvents(begin, now);
-            if (events != null) {
-                UsageEvents.Event e = new UsageEvents.Event();
-                while (events.hasNextEvent()) {
-                    events.getNextEvent(e);
-                    long ts = e.getTimeStamp();
-                    String sig = e.getEventType() + "|" + e.getPackageName() + "|" + ts;
-                    if (trkSeen.containsKey(sig)) continue;
-                    trkSeen.put(sig, ts);
-                    trkApply(e);
-                    if (ts > trkLastTs) trkLastTs = ts;
+            if (usm != null && now >= begin) {
+                UsageEvents events = usm.queryEvents(begin, now);
+                if (events != null) {
+                    UsageEvents.Event e = new UsageEvents.Event();
+                    while (events.hasNextEvent()) {
+                        events.getNextEvent(e);
+                        long ts = e.getTimeStamp();
+                        String sig = e.getEventType() + "|" + e.getPackageName()
+                                + "|" + e.getClassName() + "|" + ts;
+                        if (trkSeen.containsKey(sig)) continue;
+                        trkSeen.put(sig, ts);
+                        trkApply(e);
+                        if (ts > trkLastTs) trkLastTs = ts;
+                    }
                 }
             }
 
@@ -294,6 +301,7 @@ public class UsageRepository {
 
         UsageStatsManager usm =
                 (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) return out;
         long now = System.currentTimeMillis();
         UsageEvents events = usm.queryEvents(bounds[0], now);
         if (events == null) return out;
@@ -311,6 +319,7 @@ public class UsageRepository {
 
             if (type == UsageEvents.Event.MOVE_TO_FOREGROUND) {
                 String pkg = e.getPackageName();
+                if (pkg == null) continue;
                 if (!pkg.equals(cur)) {
                     addSession(out, bounds, target, cur, curStart, t);
                     boolean quickReturn = pkg.equals(lastPausedPkg) && t - lastPausedAt < 1500;
@@ -320,6 +329,7 @@ public class UsageRepository {
                 }
             } else if (type == UsageEvents.Event.MOVE_TO_BACKGROUND) {
                 String pkg = e.getPackageName();
+                if (pkg == null) continue;
                 if (pkg.equals(cur)) {
                     addSession(out, bounds, target, cur, curStart, t);
                     cur = null;

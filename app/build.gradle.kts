@@ -7,11 +7,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.app.NDS"
+        applicationId = "com.nds"
         minSdk = 29
         targetSdk = 35
         versionCode = 4
-        versionName = "4.3.1"
+        versionName = "4.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

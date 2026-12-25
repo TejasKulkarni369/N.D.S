@@ -31,7 +31,10 @@ public class StudyScheduler {
     }
 
     public static int code(long id, int day, int type) {
-        return (int) (id & 0x7FFFF) * 32 + day * 3 + type;
+        int h = (int) (id ^ (id >>> 32));
+        h = (h ^ (h >>> 16)) * 0x45d9f3b;
+        h = h ^ (h >>> 16);
+        return ((h & 0x3FFFFFF) * 32) + day * 3 + type;
     }
 
     private static PendingIntent pending(Context c, long id, int day, int type) {
@@ -68,6 +71,7 @@ public class StudyScheduler {
         long at = nextTrigger(day, minute, offset);
 
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
         PendingIntent p = pending(c, s.id, day, type);
         if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);   // may be a bit late
@@ -88,6 +92,7 @@ public class StudyScheduler {
 
     public static void cancel(Context c, long id) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
         for (int day = 0; day < 7; day++) {
             for (int type = 0; type < 3; type++) {
                 am.cancel(pending(c, id, day, type));

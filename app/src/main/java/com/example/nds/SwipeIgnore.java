@@ -49,21 +49,29 @@ public class SwipeIgnore implements View.OnTouchListener {
 
         // Home shows the card again and again (setVisibility(VISIBLE)). A reminder that was
         // ignored today is hidden again before the frame is drawn, so it never flashes.
-        card.getViewTreeObserver().addOnPreDrawListener(() -> {
+        final android.view.ViewTreeObserver.OnPreDrawListener preDraw = () -> {
             if (card.getVisibility() == View.VISIBLE && s.ignoredToday()) {
                 card.setVisibility(View.GONE);
                 return false;
             }
             return true;
-        });
+        };
+        card.getViewTreeObserver().addOnPreDrawListener(preDraw);
         card.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
+                if (v.getViewTreeObserver().isAlive()) {
+                    v.getViewTreeObserver().removeOnPreDrawListener(preDraw);
+                    v.getViewTreeObserver().addOnPreDrawListener(preDraw);
+                }
             }
 
             @Override
             public void onViewDetachedFromWindow(View v) {
                 dragging = false;   // never leave the page swipe switched off
+                if (v.getViewTreeObserver().isAlive()) {
+                    v.getViewTreeObserver().removeOnPreDrawListener(preDraw);
+                }
             }
         });
 

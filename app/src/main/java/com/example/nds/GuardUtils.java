@@ -15,7 +15,7 @@ public class GuardUtils {
     public static boolean isAdminActive(Context c) {
         DevicePolicyManager dpm =
                 (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
-        return dpm.isAdminActive(admin(c));
+        return dpm != null && dpm.isAdminActive(admin(c));
     }
 
     // Start this with startActivityForResult and WITHOUT FLAG_ACTIVITY_NEW_TASK.
@@ -31,15 +31,21 @@ public class GuardUtils {
     public static boolean isAccessibilityOn(Context c) {
         String enabled = Settings.Secure.getString(
                 c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        if (enabled == null) return false;
+        if (enabled == null || enabled.isEmpty()) return false;
         ComponentName me = new ComponentName(c, GuardAccessibilityService.class);
-        return enabled.contains(me.flattenToString())
-                || enabled.contains(me.flattenToShortString());
+        for (String item : enabled.split(":")) {
+            ComponentName cn = ComponentName.unflattenFromString(item);
+            if (me.equals(cn)) return true;
+        }
+        return false;
     }
 
     public static void openAccessibilitySettings(Context c) {
-        Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        c.startActivity(i);
+        try {
+            Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Exception ignored) {
+        }
     }
 }

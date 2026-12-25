@@ -156,8 +156,10 @@ public class SetupAppsFragment extends Fragment {
                     : "No limit");
 
             h.itemView.setOnClickListener(x -> {
+                int pos = h.getAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return;
                 r.checked = !r.checked;
-                notifyItemChanged(h.getAdapterPosition());
+                notifyItemChanged(pos);
                 updateButton();
             });
         }

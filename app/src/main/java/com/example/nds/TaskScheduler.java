@@ -19,6 +19,7 @@ public class TaskScheduler {
     public static void schedule(Context c, Task t) {
         if (t.done || t.timeMs <= System.currentTimeMillis()) return;
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
         PendingIntent p = pending(c, t);
         if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.timeMs, p);   // may be a bit late
@@ -29,7 +30,7 @@ public class TaskScheduler {
 
     public static void cancel(Context c, Task t) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        am.cancel(pending(c, t));
+        if (am != null) am.cancel(pending(c, t));
     }
 
     // alarms are wiped when the phone restarts, so set them again

@@ -54,6 +54,7 @@ public class Perms {
         switch (id) {
             case USAGE: {
                 AppOpsManager ao = (AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
+                if (ao == null) return false;
                 int mode = Build.VERSION.SDK_INT >= 29
                         ? ao.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
                         Process.myUid(), c.getPackageName())
@@ -70,13 +71,16 @@ public class Perms {
                         .contains(c.getPackageName());
             case ACCESS:
                 return AccessGate.isEnabled(c);
-            case ADMIN:
-                return ((DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE))
-                        .isAdminActive(admin(c));
-            case ALARM:
-                return Build.VERSION.SDK_INT < 31
-                        || ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE))
-                        .canScheduleExactAlarms();
+            case ADMIN: {
+                DevicePolicyManager dpm =
+                        (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
+                return dpm != null && dpm.isAdminActive(admin(c));
+            }
+            case ALARM: {
+                if (Build.VERSION.SDK_INT < 31) return true;
+                AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                return am != null && am.canScheduleExactAlarms();
+            }
             default:
                 return false;
         }
@@ -111,6 +115,7 @@ public class Perms {
         if (id == ADMIN) {
             DevicePolicyManager dpm =
                     (DevicePolicyManager) a.getSystemService(Context.DEVICE_POLICY_SERVICE);
+            if (dpm == null) return;
             if (on) {
                 dpm.removeActiveAdmin(admin(a));   // switched off right here
             } else {

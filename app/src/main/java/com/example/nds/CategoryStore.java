@@ -52,12 +52,13 @@ public class CategoryStore {
         SharedPreferences sp = sp(c);
         int pending = sp.getInt("pendingCat_" + pkg, -1);
         String day = sp.getString("pendingDay_" + pkg, "");
-        if (pending >= 0 && LocalDate.now().toString().compareTo(day) >= 0) {
+        if (pending >= 0 && TrustedClock.today(c).compareTo(day) >= 0) {
             sp.edit()
                     .putInt("cat_" + pkg, pending)
                     .remove("pendingCat_" + pkg)
                     .remove("pendingDay_" + pkg)
                     .apply();
+            forgetDistracting();
         }
         return sp.getInt("cat_" + pkg, defaultFor(pkg));
     }
@@ -73,7 +74,8 @@ public class CategoryStore {
         SharedPreferences.Editor e = sp(c).edit();
         if (current == DISTRACTING && cat != DISTRACTING) {
             e.putInt("pendingCat_" + pkg, cat)
-                    .putString("pendingDay_" + pkg, LocalDate.now().plusDays(1).toString());
+                    .putString("pendingDay_" + pkg,
+                            LocalDate.parse(TrustedClock.today(c)).plusDays(1).toString());
         } else {
             e.putInt("cat_" + pkg, cat)
                     .remove("pendingCat_" + pkg)
@@ -95,15 +97,15 @@ public class CategoryStore {
 
     // the Distracting apps: worked out once, then remembered until something changes or the day does
     private static Set<String> distractingCache = null;
-    private static long distractingDay = -1;
+    private static String distractingDay = null;
 
     private static synchronized void forgetDistracting() {
         distractingCache = null;
     }
 
     public static synchronized Set<String> distractingPackages(Context c) {
-        long today = LocalDate.now().toEpochDay();
-        if (distractingCache != null && distractingDay == today) return new HashSet<>(distractingCache);
+        String today = TrustedClock.today(c);
+        if (distractingCache != null && today.equals(distractingDay)) return new HashSet<>(distractingCache);
 
         Set<String> out = new HashSet<>();
         for (String pkg : DEFAULT_DISTRACTING) {

@@ -1,10 +1,13 @@
 package com.example.nds;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -71,7 +74,13 @@ public class SettingsFragment extends Fragment {
             row.setSaveFromParentEnabled(false);
             ((TextView) row.findViewById(R.id.permTitle)).setText(Perms.TITLES[id]);
             ((TextView) row.findViewById(R.id.permDesc)).setText(Perms.DESCS[id]);
-            row.setOnClickListener(x -> Perms.toggle(requireActivity(), id));
+            IosSwitchView sw = row.findViewById(R.id.permSwitch);
+            sw.setClickable(false);   // tapping anywhere on the row handles the real Android toggle
+            sw.setFocusable(false);
+            row.setOnClickListener(x -> {
+                Perms.toggle(requireActivity(), id);
+                refreshPerms();
+            });
             permList.addView(row);
         }
         refreshPerms();
@@ -79,10 +88,34 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.settingsBack).setOnClickListener(
                 b -> ((MainActivity) requireActivity()).closeEditor());
 
-        // run the whole tour again
-        v.findViewById(R.id.settingsTour).setOnClickListener(
-                b -> ((MainActivity) requireActivity()).replayTour());
+        // run the whole tour again (with warning card)
+        v.findViewById(R.id.settingsTour).setOnClickListener(b -> askRetour());
         return v;
+    }
+
+    private void askRetour() {
+        if (!isAdded() || getActivity() == null
+                || getActivity().isFinishing() || getActivity().isDestroyed()) return;
+
+        Dialog d = new Dialog(requireContext(), R.style.NdsDialog);
+        d.setContentView(R.layout.dialog_retour_confirm);
+        d.findViewById(R.id.retourNo).setOnClickListener(v -> d.dismiss());
+        d.findViewById(R.id.retourYes).setOnClickListener(v -> {
+            d.dismiss();
+            if (isAdded() && getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).replayTour();
+            }
+        });
+
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+            w.setDimAmount(0.3f);
+        }
+        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), d);
+        d.show();
     }
 
     // coming back from an Android settings screen: show the new status
@@ -100,10 +133,21 @@ public class SettingsFragment extends Fragment {
             View row = permList.getChildAt(i);
             int id = (Integer) row.getTag();
             TextView st = row.findViewById(R.id.permStatus);
+            IosSwitchView sw = row.findViewById(R.id.permSwitch);
             String s = Perms.status(ctx, id);
-            st.setText(s);
-            st.setTextColor("Off".equals(s) ? 0xFFFF4D2E : 0xFF5BE3A0);
-            if (!"Off".equals(s)) on++;
+            if ("Auto".equals(s)) {
+                st.setVisibility(View.VISIBLE);
+                st.setText(s);
+                st.setTextColor(0xFF5BE3A0);
+                sw.setVisibility(View.GONE);
+                on++;
+            } else {
+                boolean isOn = "On".equals(s);
+                st.setVisibility(View.GONE);
+                sw.setVisibility(View.VISIBLE);
+                sw.setCheckedSilent(isOn, row.isAttachedToWindow());
+                if (isOn) on++;
+            }
         }
         if (permSummary != null) {
             permSummary.setText(on + " of " + permList.getChildCount() + " on  ·  tap to manage");

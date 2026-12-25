@@ -115,7 +115,7 @@ public class TrustedClock {
             long drift = wall - trusted;
             if (Math.abs(drift) <= TOLERANCE_MS) {          // normal: follow small corrections
                 tampered = false;
-                if (Math.abs(drift) > 2000) {
+                if (e.autoTime() && Math.abs(drift) > 2000) {
                     trusted = wall;
                     anchor(p, wall, el, boot);
                 }

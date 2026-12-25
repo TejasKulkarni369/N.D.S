@@ -51,6 +51,7 @@ public class StudyReminderReceiver extends BroadcastReceiver {
         }
 
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
         Uri sound = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE
                 + "://" + ctx.getPackageName() + "/" + R.raw.reminder);
         AudioAttributes attrs = new AudioAttributes.Builder()

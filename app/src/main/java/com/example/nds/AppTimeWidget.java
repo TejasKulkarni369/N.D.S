@@ -63,9 +63,11 @@ public class AppTimeWidget extends NdsWidget {
                 v.setImageViewResource(R.id.wIcon, R.drawable.ic_focus);
             }
             Intent i = new Intent(c, AppTimeWidgetConfigActivity.class);
+            i.setAction("com.example.nds.WIDGET_CONFIG." + id);
             i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            v.setOnClickPendingIntent(R.id.widgetRoot, PendingIntent.getActivity(c, 200 + id, i,
+            v.setOnClickPendingIntent(R.id.widgetRoot, PendingIntent.getActivity(c,
+                    100000 + (id * 2), i,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             return v;
         }
@@ -107,7 +109,7 @@ public class AppTimeWidget extends NdsWidget {
             txt(v, R.id.wSub, info);
         }
 
-        v.setOnClickPendingIntent(R.id.widgetRoot, openApp(c, 300 + id, 0, false));
+        v.setOnClickPendingIntent(R.id.widgetRoot, openApp(c, 100001 + (id * 2), 0, false));
         return v;
     }
 

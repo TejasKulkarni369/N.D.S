@@ -34,6 +34,7 @@ public class IntentGuard {
 
     // true only if the intent carries our secret
     public static boolean valid(Context c, Intent i) {
+        if (i == null) return false;
         String t = i.getStringExtra("tok");
         if (t == null) return false;
         return MessageDigest.isEqual(t.getBytes(), token(c).getBytes());   // constant time

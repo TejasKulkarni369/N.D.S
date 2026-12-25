@@ -99,13 +99,16 @@ public class AppDetailDialog {
 
         final Context app = ctx.getApplicationContext();
         final String pkg = u.pkg;
-        new Thread(() -> {
+        Io.run(() -> {
             List<UsageRepository.DayStat> hist = UsageRepository.history(app, pkg, 7);
             if (!(ctx instanceof Activity)) return;
-            ((Activity) ctx).runOnUiThread(() -> {
-                if (d.isShowing()) fillHistory(ctx, box, hist);
+            Activity act = (Activity) ctx;
+            Io.ui(act, () -> {
+                if (!act.isFinishing() && !act.isDestroyed() && d.isShowing()) {
+                    fillHistory(act, box, hist);
+                }
             });
-        }).start();
+        });
 
         Window w = d.getWindow();
         if (w != null) {

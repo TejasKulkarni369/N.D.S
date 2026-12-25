@@ -9,10 +9,11 @@ import androidx.core.content.ContextCompat;
 public class BootReciever extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
-        if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+        if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
 
         TaskScheduler.rescheduleAll(ctx);
         StudyScheduler.rescheduleAll(ctx);
+        ReminderScheduler.rescheduleAll(ctx);
 
         if (PermissionUtils.hasUsageAccess(ctx) && PermissionUtils.hasOverlayAccess(ctx)) {
             try {

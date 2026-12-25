@@ -40,7 +40,7 @@ public class UsedTodayFragment extends Fragment {
 
         // read today's usage off the main thread
         Context app = requireContext().getApplicationContext();
-        new Thread(() -> {
+        Io.run(() -> {
             UsageRepository.Snapshot s = UsageRepository.snapshot(app);
             snap = s;
 
@@ -61,8 +61,7 @@ public class UsedTodayFragment extends Fragment {
             Collections.sort(rows, (a, b) -> Long.compare(b.ms, a.ms));
             final long totalMs = total;
 
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
+            Io.ui(getActivity(), () -> {
                 if (!isAdded()) return;
                 if (rows.isEmpty()) {
                     summary.setText("Nothing used yet today.");
@@ -74,7 +73,7 @@ public class UsedTodayFragment extends Fragment {
                         + "Tap an app to see its history.");
                 list.setAdapter(new UsedAppAdapter(rows, this::openApp));
             });
-        }).start();
+        });
 
         return v;
     }
