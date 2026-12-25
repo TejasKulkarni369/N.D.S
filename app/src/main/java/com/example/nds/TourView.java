@@ -336,11 +336,12 @@ public class TourView extends FrameLayout {
                         + "Add app opens the list where you tag every app as Productive, "
                         + "Distracting or Other."));
 
-        s.add(new Step(R.id.navTasks, false, "Tasks",
-                "Plan your work with a title, a description and checkpoints you can tick. "
-                        + "Pick a time and a reminder with its own sound pops up."));
+        s.add(new Step(R.id.navTasks, false, "Reminder",
+                "Your tasks and your reminders live here. A task has a title, checkpoints you can "
+                        + "tick, a time and a reminder with its own sound. Tap Quick and daily "
+                        + "reminders for one that rings once in a few minutes, or every day."));
 
-        s.add(new Step(R.id.navApps, false, "Time Table",
+        s.add(new Step(R.id.navApps, false, "Schedule",
                 "Build your weekly study plan: subject, days, start and end time. You get a "
                         + "reminder 5 minutes before, at the start and at the end."));
 
@@ -381,13 +382,18 @@ public class TourView extends FrameLayout {
 
         s.add(new Step(2, false, 0, false, "Home screen widgets",
                 "Long-press your home screen, open Widgets and find N.D.S. Add Screen time, "
-                        + "Tasks, Time Table, Focus mode or the screen time of one app. They fit "
+                        + "Tasks, Schedule, Focus mode or the screen time of one app. They fit "
                         + "from 1x1 and show more when you stretch them."));
 
         s.add(new Step(2, false, 0, false, "Lock in your study time",
-                "In Time Table, tick Want to lock in and your phone goes into Focus from the "
+                "In Schedule, tick Want to lock in and your phone goes into Focus from the "
                         + "start to the end of that session. Add chapters under the subject "
                         + "and tick them as you finish."));
+
+        s.add(new Step(2, false, 0, false, "Reminders",
+                "Open the Reminder tab and tap Quick and daily reminders. Set a quick reminder to ring once in 5, 10, 15 "
+                        + "minutes or any time you choose, or add a daily reminder that rings "
+                        + "every day at your time."));
 
         s.add(new Step(2, false, 0, false, "Daily goals",
                 "Open the Limits tab and tap Goals. Set a screen time goal for each day of the week, and "
@@ -402,7 +408,7 @@ public class TourView extends FrameLayout {
         s.add(new Step(2, false, 0, false, "Privacy & offline mode",
                 "N.D.S works fully offline. It has no internet access, no account and no "
                         + "login, and it never sends anything out of your phone. Your screen "
-                        + "time, limits, tasks and time table are stored only on this phone, "
+                        + "time, limits, tasks and schedule are stored only on this phone, "
                         + "and uninstalling N.D.S deletes all of it.\n\n"
                         + "Usage access only measures your app time. Notification access only "
                         + "counts notifications per app and never reads what they say."));

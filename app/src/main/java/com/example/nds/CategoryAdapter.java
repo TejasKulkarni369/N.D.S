@@ -19,10 +19,12 @@ import java.util.Set;
 
 public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.VH> {
 
-    private final List<AppList.Item> items;
+    private final List<AppList.Item> all;      // every app
+    private List<AppList.Item> items;           // the ones shown (what the search keeps)
     private final Set<String> locked;   // apps whose limit is used up today
 
     public CategoryAdapter(List<AppList.Item> items, Set<String> locked) {
+        this.all = items;
         this.items = items;
         this.locked = locked;
     }
@@ -120,6 +122,12 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.VH> {
         t.setBackground(bg);
         t.setTextColor(on ? 0xFF1A0E05 : 0xFFC9C9CF);
         t.setAlpha(dim ? 0.45f : 1f);
+    }
+
+    // the search box: show only the apps whose name contains the text
+    public void filter(String query) {
+        items = AppSearch.filter(all, query);
+        notifyDataSetChanged();
     }
 
     @Override

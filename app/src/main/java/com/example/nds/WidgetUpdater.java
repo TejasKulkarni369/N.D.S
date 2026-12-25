@@ -8,7 +8,7 @@ public class WidgetUpdater {
 
     @SuppressWarnings("unchecked")
     private static final Class<? extends NdsWidget>[] ALL = new Class[]{
-            ScreenTimeWidget.class, TasksWidget.class, TimeTableWidget.class,
+            ScreenTimeWidget.class, TasksWidget.class, ScheduleWidget.class,
             FocusWidget.class, AppTimeWidget.class
     };
 

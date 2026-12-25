@@ -336,6 +336,14 @@
         android:textColor="@color/text_dim"
         android:textSize="12sp" />
 
+    <include
+        android:id="@+id/focusSearch"
+        layout="@layout/view_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:nestedScrollingEnabled="false"
         android:overScrollMode="never"

@@ -38,6 +38,8 @@ public class FocusSetupFragment extends Fragment {
     private EditText hh, mm, ss;
     private TextView counter, swTime, swToggle, swReset;
     private RecyclerView list;
+    private FocusPickAdapter pickAdapter;
+    private String query = "";          // what is typed in the search box
 
     // the stopwatch, ten times per second
     private final Runnable swTick = new Runnable() {
@@ -111,8 +113,16 @@ public class FocusSetupFragment extends Fragment {
             getActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
                 apps.addAll(filtered);
-                list.setAdapter(new FocusPickAdapter(apps, picked, this::updateCounter));
+                pickAdapter = new FocusPickAdapter(apps, picked, this::updateCounter);
+                list.setAdapter(pickAdapter);
+                pickAdapter.filter(query);   // the box may have been used while the apps loaded
             });
+        });
+
+        // search: only the apps whose name contains the text stay in the list (the chosen ones stay chosen)
+        AppSearch.bind(v.findViewById(R.id.focusSearch), q -> {
+            query = q;
+            if (pickAdapter != null) pickAdapter.filter(q);
         });
 
         return v;

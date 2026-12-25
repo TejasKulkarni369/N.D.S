@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 
 // today's study sessions: running and coming up first
-public class TimeTableWidget extends NdsWidget {
+public class ScheduleWidget extends NdsWidget {
 
     private static final int[] TITLE = {R.id.wRow1, R.id.wRow2, R.id.wRow3, R.id.wRow4, R.id.wRow5};
     private static final int[] SUB = {R.id.wSub1, R.id.wSub2, R.id.wSub3, R.id.wSub4, R.id.wSub5};
@@ -41,7 +41,7 @@ public class TimeTableWidget extends NdsWidget {
             v = views(c, R.layout.widget_mini);
             if (coming.isEmpty()) {
                 txt(v, R.id.wMiniValue, "–");
-                txt(v, R.id.wMiniLabel, "TIME TABLE");
+                txt(v, R.id.wMiniLabel, "SCHEDULE");
             } else {
                 StudySlot s = coming.get(0);
                 txt(v, R.id.wMiniValue, minute >= s.startMin ? "Now"
@@ -52,7 +52,7 @@ public class TimeTableWidget extends NdsWidget {
         } else if (size == STRIP) {
             v = views(c, R.layout.widget_strip);
             if (coming.isEmpty()) {
-                txt(v, R.id.wStripLabel, "TIME TABLE  ·  " + dayName);
+                txt(v, R.id.wStripLabel, "SCHEDULE  ·  " + dayName);
                 txt(v, R.id.wStripSub, emptyText);
                 txt(v, R.id.wStripValue, "");
             } else {
@@ -67,7 +67,7 @@ public class TimeTableWidget extends NdsWidget {
 
         } else {
             v = views(c, R.layout.widget_list);
-            txt(v, R.id.wTitle, "TIME TABLE");
+            txt(v, R.id.wTitle, "SCHEDULE");
             txt(v, R.id.wCount, dayName);
 
             int rows = listRows(sizeDp(c, id)[1]);   // as many sessions as the widget is tall

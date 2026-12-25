@@ -18,11 +18,13 @@ import java.util.Set;
 
 public class FocusPickAdapter extends RecyclerView.Adapter<FocusPickAdapter.VH> {
 
-    private final List<AppList.Item> items;
+    private final List<AppList.Item> all;      // every app
+    private List<AppList.Item> items;           // the ones shown (what the search keeps)
     private final Set<String> picked;
     private final Runnable onChange;
 
     public FocusPickAdapter(List<AppList.Item> items, Set<String> picked, Runnable onChange) {
+        this.all = items;
         this.items = items;
         this.picked = picked;
         this.onChange = onChange;
@@ -76,6 +78,12 @@ public class FocusPickAdapter extends RecyclerView.Adapter<FocusPickAdapter.VH> 
             if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos);
             onChange.run();
         });
+    }
+
+    // the search box: show only the apps whose name contains the text
+    public void filter(String query) {
+        items = AppSearch.filter(all, query);
+        notifyDataSetChanged();
     }
 
     @Override

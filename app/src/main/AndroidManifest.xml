@@ -76,6 +76,7 @@
         </receiver>
         <receiver android:name=".TaskReminderReceiver" android:exported="false"/>
         <receiver android:name=".StudyReminderReceiver" android:exported="false"/>
+        <receiver android:name=".ReminderReceiver" android:exported="false"/>
         <receiver android:name=".BootReciever" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -94,11 +95,11 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasks_info"/>
         </receiver>
-        <receiver android:name=".TimeTableWidget" android:exported="false" android:icon="@drawable/ic_widget_timetable" android:label="N.D.S · Time Table">
+        <receiver android:name=".ScheduleWidget" android:exported="false" android:icon="@drawable/ic_widget_schedule" android:label="N.D.S · Schedule">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_timetable_info"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_schedule_info"/>
         </receiver>
         <receiver android:name=".FocusWidget" android:exported="false" android:icon="@drawable/ic_widget_focus" android:label="N.D.S · Focus mode">
             <intent-filter>

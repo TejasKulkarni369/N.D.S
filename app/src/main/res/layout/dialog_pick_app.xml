@@ -15,9 +15,16 @@
         android:textSize="20sp"
         android:textStyle="bold" />
 
+    <include
+        android:id="@+id/pickSearch"
+        layout="@layout/view_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/pickList"
         android:layout_width="match_parent"
-        android:layout_height="420dp"
-        android:layout_marginTop="12dp" />
+        android:layout_height="380dp"
+        android:layout_marginTop="10dp" />
 </LinearLayout>

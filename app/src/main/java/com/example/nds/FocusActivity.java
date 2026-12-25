@@ -185,7 +185,7 @@ public class FocusActivity extends AppCompatActivity {
     private void doExit() {
         ExitStore.use(this);
         FocusStore.exitNow(this);
-        StudyLock.skipCurrent(this);   // a Time Table lock-in does not start again today
+        StudyLock.skipCurrent(this);   // a Schedule lock-in does not start again today
         StopwatchStore.reset(this);
 
         int left = ExitStore.left(this);

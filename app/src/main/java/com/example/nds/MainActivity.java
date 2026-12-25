@@ -34,7 +34,7 @@ import androidx.fragment.app.FragmentTransaction;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final int TAB_COUNT = 4;   // 0 Home, 1 Limits, 2 Tasks, 3 Time Table
+    private static final int TAB_COUNT = 4;   // 0 Home, 1 Limits, 2 Tasks, 3 Schedule
     private static final int SLOTS = 5;       // nav slots: the middle one holds the Focus button
     private static final int[] SLOT = {0, 1, 3, 4};   // tab -> nav slot
 
@@ -64,6 +64,10 @@ public class MainActivity extends AppCompatActivity {
                                                       @androidx.annotation.Nullable Bundle s) {
                         GlassLite.apply(MainActivity.this, v);
                         Calm.lists(v);   // no blinking rows in lists that refresh every second
+                        View remindersCard = v.findViewById(R.id.tasksReminders);   // on the Tasks page
+                        if (remindersCard != null) {
+                            remindersCard.setOnClickListener(x -> openReminders());
+                        }
                         Press.apply(v);  // cards and buttons dip under the finger
                         View reminder = v.findViewById(R.id.permCard);   // the Home reminder card
                         if (reminder != null) {
@@ -93,7 +97,9 @@ public class MainActivity extends AppCompatActivity {
         tabs[0] = findViewById(R.id.navHome);
         tabs[1] = findViewById(R.id.navLimits);
         tabs[2] = findViewById(R.id.navTasks);
-        tabs[3] = findViewById(R.id.navApps);   // the Time Table tab
+        tabs[3] = findViewById(R.id.navApps);   // the Schedule tab
+        tabs[3].setText("Schedule");
+        tabs[2].setText("Reminder");   // the old Tasks tab: tasks and reminders live here
 
         if (savedInstanceState != null) {
             current = savedInstanceState.getInt("tab", 0);
@@ -111,7 +117,7 @@ public class MainActivity extends AppCompatActivity {
         }
         updateNavColors();
 
-        // the labels all get the same size (the Time Table tab used to shrink alone)
+        // the labels all get the same size (the Schedule tab used to shrink alone)
         for (int i = 0; i < TAB_COUNT; i++) {
             tabs[i].setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
             tabs[i].setMaxLines(1);
@@ -361,7 +367,7 @@ public class MainActivity extends AppCompatActivity {
     private Fragment fragmentFor(int tab) {
         if (tab == 1) return new LimitsFragment();
         if (tab == 2) return new TasksFragment();
-        if (tab == 3) return new StudyFragment();   // the Time Table tab
+        if (tab == 3) return new StudyFragment();   // the Schedule tab
         return new HomeFragment();
     }
 
@@ -391,7 +397,7 @@ public class MainActivity extends AppCompatActivity {
                 .commit();
     }
 
-    // opens the study timetable
+    // opens the study schedule
     public void openStudy() {
         pageTx().replace(R.id.fragmentContainer, new StudyFragment())
                 .addToBackStack("editor")
@@ -408,6 +414,14 @@ public class MainActivity extends AppCompatActivity {
     // opens the Apps page (tag apps Productive / Distracting / Other) from "Add app"
     public void openApps() {
         pageTx().replace(R.id.fragmentContainer, new AppsFragment())
+                .addToBackStack("editor")
+                .commit();
+    }
+
+    // Tasks > Reminders
+    public void openReminders() {
+        if (tour != null) return;
+        pageTx().replace(R.id.fragmentContainer, new RemindersFragment())
                 .addToBackStack("editor")
                 .commit();
     }
@@ -499,7 +513,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // one text size for all four tabs: as big as 13sp, smaller only as much as the longest
-    // label ("Time Table") needs to fit inside its slot. A small display gets small, even text.
+    // label ("Schedule") needs to fit inside its slot. A small display gets small, even text.
     private void fitNavLabels(int slotPx) {
         float d = getResources().getDisplayMetrics().density;
         float scaled = getResources().getDisplayMetrics().scaledDensity;

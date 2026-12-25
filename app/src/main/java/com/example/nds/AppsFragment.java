@@ -19,6 +19,8 @@ import java.util.Set;
 public class AppsFragment extends Fragment {
 
     private RecyclerView list;
+    private CategoryAdapter adapter;
+    private String query = "";          // what is typed in the search box
 
     @Nullable
     @Override
@@ -34,6 +36,12 @@ public class AppsFragment extends Fragment {
 
         v.findViewById(R.id.appsBack).setOnClickListener(
                 b -> ((MainActivity) requireActivity()).closeEditor());
+        // search: only the apps whose name contains the text are listed
+        AppSearch.bind(v.findViewById(R.id.appsSearch), q -> {
+            query = q;
+            if (adapter != null) adapter.filter(q);
+        });
+
         return v;
     }
 
@@ -43,13 +51,16 @@ public class AppsFragment extends Fragment {
         if (list.getAdapter() != null) return;
 
         Context app = requireContext().getApplicationContext();
-        new Thread(() -> {
+        Io.run(() -> {
             List<AppList.Item> apps = AppList.load(app);
             Set<String> locked = UsageRepository.lockedPackages(app);
             if (getActivity() == null) return;
             getActivity().runOnUiThread(() -> {
-                if (isAdded()) list.setAdapter(new CategoryAdapter(apps, locked));
+                if (!isAdded()) return;
+                adapter = new CategoryAdapter(apps, locked);
+                list.setAdapter(adapter);
+                adapter.filter(query);   // the box may have been used while the apps loaded
             });
-        }).start();
+        });
     }
 }

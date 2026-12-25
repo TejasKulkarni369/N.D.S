@@ -119,7 +119,7 @@ public abstract class NdsWidget extends AppWidgetProvider {
 
     // ---------- taps ----------
 
-    // opens N.D.S on a tab (0 Home, 1 Limits, 2 Tasks, 3 Time Table), or the Focus question
+    // opens N.D.S on a tab (0 Home, 1 Limits, 2 Tasks, 3 Schedule), or the Focus question
     static PendingIntent openApp(Context c, int request, int tab, boolean focus) {
         Intent i = new Intent(c, MainActivity.class);
         i.putExtra("tab", tab);

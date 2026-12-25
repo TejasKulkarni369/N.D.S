@@ -266,7 +266,9 @@ public class GoalsFragment extends Fragment {
             if (getActivity() == null) return;
             getActivity().runOnUiThread(() -> {
                 if (!dlg.isShowing()) return;
-                list.setAdapter(new PickAdapter(items, dlg));
+                PickAdapter pick = new PickAdapter(items, dlg);
+                list.setAdapter(pick);
+                AppSearch.bind(dlg.findViewById(R.id.pickSearch), pick::filter);
             });
         });
 
@@ -281,12 +283,20 @@ public class GoalsFragment extends Fragment {
     }
 
     private class PickAdapter extends RecyclerView.Adapter<PickAdapter.VH> {
-        private final List<AppList.Item> items;
+        private final List<AppList.Item> all;
+        private List<AppList.Item> items;
         private final Dialog dlg;
 
         PickAdapter(List<AppList.Item> items, Dialog dlg) {
+            this.all = items;
             this.items = items;
             this.dlg = dlg;
+        }
+
+        // the search box: only the apps whose name contains the text
+        void filter(String query) {
+            items = AppSearch.filter(all, query);
+            notifyDataSetChanged();
         }
 
         class VH extends RecyclerView.ViewHolder {

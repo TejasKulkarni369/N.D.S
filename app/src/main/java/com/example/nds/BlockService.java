@@ -166,7 +166,7 @@ public class BlockService extends Service {
             WidgetUpdater.updateAll(this);
         }
 
-        // Time Table lock-in: a session running right now starts Focus (the alarm does it too;
+        // Schedule lock-in: a session running right now starts Focus (the alarm does it too;
         // this catches a late alarm, a phone that was off, or a killed app)
         if (now - lastLockCheckAt >= 15000) {
             lastLockCheckAt = now;
@@ -375,6 +375,7 @@ public class BlockService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         startAsForeground();
+        bg.post(() -> ReminderScheduler.rescheduleOnce(this));   // alarms are set again after a restart
         bg.removeCallbacks(loop);
         if (screenOn) bg.post(loop);
         return START_STICKY;

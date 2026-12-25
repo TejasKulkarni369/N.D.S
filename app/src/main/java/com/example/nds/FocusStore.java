@@ -54,8 +54,8 @@ public class FocusStore {
         return exited;
     }
 
-    // Focus from now until a fixed time (used by the Time Table lock-in)
-    // endAtMs is a time on the phone's clock (the Time Table session end). It is turned into
+    // Focus from now until a fixed time (used by the Schedule lock-in)
+    // endAtMs is a time on the phone's clock (the Schedule session end). It is turned into
     // "this many minutes from now" on the trusted clock.
     public static void startUntil(Context c, long endAtMs, List<String> pkgs) {
         long remain = Math.max(0, endAtMs - System.currentTimeMillis());

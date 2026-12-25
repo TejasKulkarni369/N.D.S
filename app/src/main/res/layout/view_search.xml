@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<EditText xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/glass_card_flat"
+    android:drawableStart="@drawable/ic_search"
+    android:drawablePadding="10dp"
+    android:hint="Search apps"
+    android:imeOptions="actionSearch"
+    android:importantForAutofill="no"
+    android:inputType="text"
+    android:maxLines="1"
+    android:padding="13dp"
+    android:textColor="@color/text"
+    android:textColorHint="#99C9C9CF"
+    android:textSize="15sp" />
