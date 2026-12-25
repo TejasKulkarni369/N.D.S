@@ -2,6 +2,7 @@ package com.example.nds;
 
 import android.app.Dialog;
 import android.content.Intent;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -10,6 +11,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -38,7 +40,7 @@ public class FocusActivity extends AppCompatActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private GlowRingView ring;
-    private TextView timeView, swTime, swToggle, swReset, exitBtn;
+    private TextView timeView, swTime, swToggle, swReset, exitBtn, modeSw, modeTimer, timerSetBtn;
     private boolean done = false;
     private boolean launchingEmergency = false;
 
@@ -57,16 +59,31 @@ public class FocusActivity extends AppCompatActivity {
         }
     };
 
-    // the stopwatch, ten times per second
+    // the stopwatch or timer, ten times per second
     private final Runnable swTick = new Runnable() {
         @Override
         public void run() {
-            long ms = StopwatchStore.elapsedMs(FocusActivity.this);
-            boolean running = StopwatchStore.isRunning(FocusActivity.this);
+            if (FocusTimerStore.mode(FocusActivity.this) == FocusTimerStore.MODE_TIMER) {
+                long left = FocusTimerStore.remainingMs(FocusActivity.this);
+                boolean running = FocusTimerStore.isRunning(FocusActivity.this);
+                long dur = FocusTimerStore.durationMs(FocusActivity.this);
 
-            swTime.setText(formatWatch(ms));
-            swToggle.setText(running ? "Pause" : (ms > 0 ? "Resume" : "Start"));
-            swReset.setAlpha(ms > 0 ? 1f : 0.4f);
+                if (left == 0L && FocusTimerStore.consumeFinished(FocusActivity.this)) {
+                    playTimerChime();
+                    Toast.makeText(FocusActivity.this, "Timer complete", Toast.LENGTH_LONG).show();
+                }
+
+                swTime.setText(format(left));
+                swToggle.setText(running ? "Pause" : (left > 0 && left < dur ? "Resume" : "Start"));
+                swReset.setAlpha(left != dur ? 1f : 0.4f);
+            } else {
+                long ms = StopwatchStore.elapsedMs(FocusActivity.this);
+                boolean running = StopwatchStore.isRunning(FocusActivity.this);
+
+                swTime.setText(formatWatch(ms));
+                swToggle.setText(running ? "Pause" : (ms > 0 ? "Resume" : "Start"));
+                swReset.setAlpha(ms > 0 ? 1f : 0.4f);
+            }
 
             handler.postDelayed(this, 100);
         }
@@ -103,13 +120,48 @@ public class FocusActivity extends AppCompatActivity {
         swTime = findViewById(R.id.swTime);
         swToggle = findViewById(R.id.swToggle);
         swReset = findViewById(R.id.swReset);
+        modeSw = findViewById(R.id.modeStopwatch);
+        modeTimer = findViewById(R.id.modeTimer);
+        timerSetBtn = findViewById(R.id.timerSetBtn);
 
-        // stopwatch buttons
-        swToggle.setOnClickListener(v -> {
-            if (StopwatchStore.isRunning(this)) StopwatchStore.pause(this);
-            else StopwatchStore.start(this);
+        // Stopwatch / Timer mode switcher
+        modeSw.setOnClickListener(v -> {
+            FocusTimerStore.setMode(this, FocusTimerStore.MODE_STOPWATCH);
+            refreshClockMode();
         });
-        swReset.setOnClickListener(v -> StopwatchStore.reset(this));
+        modeTimer.setOnClickListener(v -> {
+            FocusTimerStore.setMode(this, FocusTimerStore.MODE_TIMER);
+            refreshClockMode();
+        });
+        timerSetBtn.setOnClickListener(v -> openTimerDialog(v));
+        swTime.setOnClickListener(v -> {
+            if (FocusTimerStore.mode(this) == FocusTimerStore.MODE_TIMER) {
+                openTimerDialog(v);
+            }
+        });
+        refreshClockMode();
+
+        // Start / Pause / Reset for the active mode (Stopwatch or Timer)
+        swToggle.setOnClickListener(v -> {
+            if (FocusTimerStore.mode(this) == FocusTimerStore.MODE_TIMER) {
+                if (FocusTimerStore.isRunning(this)) FocusTimerStore.pause(this);
+                else FocusTimerStore.start(this);
+            } else {
+                if (StopwatchStore.isRunning(this)) StopwatchStore.pause(this);
+                else StopwatchStore.start(this);
+            }
+            handler.removeCallbacks(swTick);
+            handler.post(swTick);
+        });
+        swReset.setOnClickListener(v -> {
+            if (FocusTimerStore.mode(this) == FocusTimerStore.MODE_TIMER) {
+                FocusTimerStore.reset(this);
+            } else {
+                StopwatchStore.reset(this);
+            }
+            handler.removeCallbacks(swTick);
+            handler.post(swTick);
+        });
 
         RecyclerView grid = findViewById(R.id.focusGrid);
         grid.setLayoutManager(new GridLayoutManager(this, 3));
@@ -243,6 +295,7 @@ public class FocusActivity extends AppCompatActivity {
         FocusStore.exitNow(this);
         StudyLock.skipCurrent(this);   // a Schedule lock-in does not start again today
         StopwatchStore.reset(this);
+        FocusTimerStore.reset(this);
 
         int left = ExitStore.left(this);
         Toast.makeText(this, "Focus ended · " + left + " emergency exit"
@@ -322,8 +375,94 @@ public class FocusActivity extends AppCompatActivity {
         if (done) return;
         done = true;
         StopwatchStore.reset(this);   // the next Focus starts with a fresh stopwatch
+        FocusTimerStore.reset(this);
         Toast.makeText(this, "Focus complete", Toast.LENGTH_LONG).show();
         finish();
+    }
+
+    private void refreshClockMode() {
+        boolean isTimer = FocusTimerStore.mode(this) == FocusTimerStore.MODE_TIMER;
+        float d = getResources().getDisplayMetrics().density;
+        Chip.style(modeSw, !isTimer, d, 14);
+        Chip.style(modeTimer, isTimer, d, 14);
+        timerSetBtn.setVisibility(isTimer ? View.VISIBLE : View.GONE);
+        handler.removeCallbacks(swTick);
+        handler.post(swTick);
+    }
+
+    private void openTimerDialog(View source) {
+        CardDialog d = new CardDialog(this, R.style.NdsDialog);
+        d.setContentView(R.layout.dialog_focus_timer);
+
+        EditText hh = d.findViewById(R.id.timerH);
+        EditText mm = d.findViewById(R.id.timerM);
+        EditText ss = d.findViewById(R.id.timerS);
+
+        long curSec = FocusTimerStore.durationMs(this) / 1000L;
+        hh.setText(String.format(Locale.US, "%02d", curSec / 3600));
+        mm.setText(String.format(Locale.US, "%02d", (curSec % 3600) / 60));
+        ss.setText(String.format(Locale.US, "%02d", curSec % 60));
+
+        View.OnClickListener preset = v -> {
+            int mins = v.getId() == R.id.timerPreset15 ? 15
+                    : (v.getId() == R.id.timerPreset25 ? 25
+                    : (v.getId() == R.id.timerPreset45 ? 45 : 60));
+            hh.setText(String.format(Locale.US, "%02d", mins / 60));
+            mm.setText(String.format(Locale.US, "%02d", mins % 60));
+            ss.setText("00");
+        };
+        d.findViewById(R.id.timerPreset15).setOnClickListener(preset);
+        d.findViewById(R.id.timerPreset25).setOnClickListener(preset);
+        d.findViewById(R.id.timerPreset45).setOnClickListener(preset);
+        d.findViewById(R.id.timerPreset60).setOnClickListener(preset);
+
+        d.findViewById(R.id.timerCancel).setOnClickListener(v -> d.dismiss());
+        d.findViewById(R.id.timerSave).setOnClickListener(v -> {
+            long totalSec = parseNum(hh) * 3600L + parseNum(mm) * 60L + parseNum(ss);
+            if (totalSec <= 0) {
+                Toast.makeText(this, "Enter a duration greater than 0", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (totalSec > 24 * 3600L) {
+                Toast.makeText(this, "Maximum timer is 24 hours", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            FocusTimerStore.setDuration(this, totalSec * 1000L);
+            d.dismiss();
+            handler.removeCallbacks(swTick);
+            handler.post(swTick);
+        });
+
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+            w.setDimAmount(0.3f);
+            w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        BlurHelper.blurBehind(findViewById(R.id.focusRoot), d, source);
+        d.show();
+    }
+
+    private static int parseNum(EditText et) {
+        String s = et.getText().toString().trim();
+        if (s.isEmpty()) return 0;
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private void playTimerChime() {
+        try {
+            MediaPlayer mp = MediaPlayer.create(this, R.raw.reminder);
+            if (mp != null) {
+                mp.setOnCompletionListener(MediaPlayer::release);
+                mp.start();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
