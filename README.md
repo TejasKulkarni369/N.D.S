@@ -1,56 +1,51 @@
-**Meaning of Doom Scrolling:**
+<p align="center">
+  <img width="640" alt="N.D.S — Be more Productive" src="images/nds_logo_wordmark_1920x1080.png" />
+</p>
 
-Doom Scrolling means, The compulsive act of continuously scrolling through and consuming negative, upsetting, or depressing news/social media content, even though it causes distress or anxiety.
+<h1 align="center">N.D.S — No Doom Scrolling</h1>
 
+<p align="center">
+  <strong>Be more Productive.</strong><br />
+  A strict, privacy-first, 100% offline Android app built to help you quit doom scrolling, stay focused, and take back your time.
+</p>
 
+---
 
-**N.D.S (No Doom Scrolling):**
+## 🧠 Why N.D.S?
 
-We know how doom scrolling consumes our time and it provides us nothing except mindlessness, leading to stress and reduced well-being and anxiety.
+Doom scrolling silently consumes hours of your day—leaving you stressed, distracted, and behind on what actually matters. Most screen-time tools make it too easy to tap *"Ignore limit for today"* or *"Just 5 more minutes."*
 
-We don't even remember what was the first reel we saw or any other content we've watched, So N.D.S is a project which helps to Quit the Doom scrolling.
+**N.D.S** is built differently:
+- **No excuses:** Once a daily limit is reached, the app stays locked until tomorrow.
+- **No dark patterns:** No accounts, no subscriptions, no ads, and no tracking.
+- **Completely offline:** Everything stays on your phone.
 
-&#x20;The features are Listed below:
+---
 
-1. Selection of apps
-2. Strict Timers, setting up a timer up to 1 hour a day (Maximum is 1 hour, only for Instagram) no opening after the completion of app's Time limit
-3. No reset or removal option for the Limit after the completion
-4. Study Time table for Students with Notification
-5. After the completion of limit NO Excuses like "Ignore the limit for the day" or "Only use for 5, 10, 15 mins" none of this sh*t is present
-6. App History
-7. Scheduling tasks with calendar and timing
-8. Focus Mode with timer and Stop watch
-9. Study Time table for Students with Notification
+## ✨ Key Features
 
+- **Strict App Limits:** Tag apps as *Productive*, *Distracting*, or *Other*. Set daily timers on distracting apps with 50% and 90% heads-up warnings—and a hard lock when time runs out.
+- **Focus Mode with Built-in Timer & Stopwatch:** Block distractions across your phone while keeping Phone, Contacts, and up to 5 essential non-distracting apps accessible. Switch between a **Stopwatch** and a custom **Timer** (`15m`, `25m`, `45m`, `1h`, or custom `HH:MM:SS`) right inside Focus.
+- **Emergency Exits (with History & Strict Lock):** Get 3 Emergency Exits per week (resetting every Monday), view your exit history, or disable Emergency Exits completely when you want zero escape hatches.
+- **Study Timetable & Lock-In:** Plan your weekly study schedule by subject and day, track chapters, get reminders 5 minutes before, at start, and at end, and optionally lock your phone into Focus automatically during study sessions.
+- **Tasks & Reminders:** Schedule tasks with checklists or set quick (one-time) and daily reminders from a unified **Add** menu.
+- **Daily Goals & App History:** Set weekday screen-time goals and per-app open or time goals, and inspect 7-day usage history and notification counts per app.
+- **Home Screen Widgets:** Track screen time, tasks, schedule, Focus mode, and individual app limits directly from your home screen.
+- **Anti-Tamper Protection:** Prevents bypassing limits by changing the phone's date/time and protects permissions while limits are active—without requiring Accessibility to stay on, so banking and UPI apps keep working smoothly.
 
-**Benefits of this app:**
+---
 
-1. Saves a lot of time
-2. Controlled Phone Addiction
-3. Our Brain rewires to do the work which we were procrastinating
-4. Helps us to be more Productive
-5. For students, more time to study
+## 🔒 Privacy First
 
-**Unlike other apps, this app does not collect user data. It operates entirely offline, requires no internet connection, and keeps your data private and secure.**
+- **100% Offline:** N.D.S has no internet access, no login, and no cloud sync.
+- **Zero Data Collection:** Your screen time, limits, tasks, and schedule never leave your device.
+- **100% Free & Open Source:** Built for everyone, with nothing locked behind a paywall.
 
-**N.D.S is completely FREE for EVERYONE and fully OPEN SOURCE**
+---
 
-**N.D.S requires access to your app usage data to enable its core features. Google Play Protect may restrict installation due to these permissions.**
+## 🚀 Getting Started
 
-**Steps to turn off Play Protect, Play Store > account settings > Play protect > settings > turn off both options. Now you can install it.**
-   
-Step -1: account settings
-
-<img width="720" height="112" alt="step 1" src="https://github.com/user-attachments/assets/b883eb35-4375-4a53-9acf-515ebfe862fb" />
-
-Step - 2: Play protect
-
-<img width="720" height="1612" alt="step 2" src="https://github.com/user-attachments/assets/2c2f1cb4-89cc-477e-a640-9febb4e48f0a" />
-
-Step - 3: Settings
-
-<img width="720" height="615" alt="step 3" src="https://github.com/user-attachments/assets/d06127d2-6640-4e41-bed1-8b628d05e3c5" />
-
-Step - 4: Turn off both options
-
-<img width="720" height="723" alt="step 4" src="https://github.com/user-attachments/assets/18277ca3-32dc-422c-9c4d-199f8c6f575a" />
+1. **Install N.D.S** on your Android device (Android 10 / API 29 or newer).
+2. **Grant Usage Access & Display Over Other Apps** so N.D.S can track screen time and show lock screens when limits are reached.
+3. *(Optional)* **Enable Device Admin** to prevent accidental or impulsive uninstalls while limits are active.
+4. **Pick your Distracting apps**, set your daily limits, and **Be more Productive**.
