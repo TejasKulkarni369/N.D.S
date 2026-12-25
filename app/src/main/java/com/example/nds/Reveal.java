@@ -16,7 +16,7 @@ import java.util.List;
  */
 public class Reveal {
 
-    private static final int MAX_ITEMS = 9;
+    private static final int MAX_ITEMS = 6;
 
     public static void page(View root) {
         Context c = root.getContext();
@@ -36,13 +36,16 @@ public class Reveal {
             v.setAlpha(0f);
             v.setTranslationY(rise);
         }
-        // started once the page is on the screen
+        // started once the page is on the screen (hardware-layered for zero overdraw jank)
         root.post(() -> {
             for (int i = 0; i < n; i++) {
-                items.get(i).animate().alpha(1f).translationY(0f)
-                        .setStartDelay(i * 38L)
-                        .setDuration(Motion.ms(c, 360))
-                        .setInterpolator(Motion.DECEL)
+                final View item = items.get(i);
+                item.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                item.animate().alpha(1f).translationY(0f)
+                        .setStartDelay(i * 24L)
+                        .setDuration(Motion.ms(c, 300))
+                        .setInterpolator(Motion.IOS_OPEN)
+                        .withEndAction(() -> item.setLayerType(View.LAYER_TYPE_NONE, null))
                         .start();
             }
         });

@@ -149,8 +149,7 @@ public class GoalsFragment extends Fragment {
             Collections.sort(list, (a, b) -> UsageRepository.labelFor(app, a)
                     .compareToIgnoreCase(UsageRepository.labelFor(app, b)));
 
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
+            Io.ui(getActivity(), () -> {
                 if (!isAdded()) return;
                 snap = s;
                 pkgs.clear();
@@ -252,7 +251,7 @@ public class GoalsFragment extends Fragment {
     // "+ Add another app": a list of every app
     private void pickApp() {
         Context ctx = requireContext();
-        Dialog dlg = new Dialog(ctx, R.style.NdsDialog);
+        CardDialog dlg = new CardDialog(ctx, R.style.NdsDialog);
         dlg.setContentView(R.layout.dialog_pick_app);
         RecyclerView list = dlg.findViewById(R.id.pickList);
         list.setLayoutManager(new LinearLayoutManager(ctx));
@@ -285,7 +284,8 @@ public class GoalsFragment extends Fragment {
             w.setGravity(Gravity.CENTER);
             w.setDimAmount(0.4f);
         }
-        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), dlg);
+        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), dlg,
+                getView() == null ? null : getView().findViewById(R.id.goalAdd));
         dlg.show();
     }
 
@@ -302,8 +302,10 @@ public class GoalsFragment extends Fragment {
 
         // the search box: only the apps whose name contains the text
         void filter(String query) {
-            items = AppSearch.filter(all, query);
-            notifyDataSetChanged();
+            List<AppList.Item> next = AppSearch.filter(all, query);
+            androidx.recyclerview.widget.DiffUtil.DiffResult diff = AppSearch.diff(items, next);
+            items = next;
+            diff.dispatchUpdatesTo(this);
         }
 
         class VH extends RecyclerView.ViewHolder {
@@ -330,7 +332,7 @@ public class GoalsFragment extends Fragment {
         public void onBindViewHolder(@NonNull VH h, int position) {
             AppList.Item it = items.get(position);
             h.name.setText(it.label);
-            h.icon.setImageDrawable(AppIcons.get(h.itemView.getContext(), it.pkg));
+            AppIcons.bind(h.icon, it.pkg);
             h.itemView.setOnClickListener(x -> {
                 if (!isAdded()) return;
                 GoalStore.setOpens(requireContext(), it.pkg, 5);   // starts at 5 opens a day

@@ -199,27 +199,24 @@
             android:background="@drawable/glass_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
-
-            <CheckBox
-                android:id="@+id/studyNotifyBox"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:button="@drawable/checkbox_nds"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:padding="6dp"
-                app:buttonTint="@null"
-                app:useMaterialThemeColors="false" />
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="14dp">
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginEnd="12dp"
                 android:layout_weight="1"
                 android:text="Notify me 5 minutes before, at the start and at the end"
                 android:textColor="@color/text"
                 android:textSize="14sp" />
+
+            <com.example.nds.IosSwitchView
+                android:id="@+id/studyNotifyBox"
+                android:layout_width="52dp"
+                android:layout_height="32dp" />
         </LinearLayout>
 
         <LinearLayout
@@ -229,23 +226,15 @@
             android:background="@drawable/glass_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
-
-            <CheckBox
-                android:id="@+id/studyLockBox"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:button="@drawable/checkbox_nds"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:padding="6dp"
-                app:buttonTint="@null"
-                app:useMaterialThemeColors="false" />
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="14dp">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginEnd="12dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -265,6 +254,11 @@
                     android:textColor="@color/text_dim"
                     android:textSize="12sp" />
             </LinearLayout>
+
+            <com.example.nds.IosSwitchView
+                android:id="@+id/studyLockBox"
+                android:layout_width="52dp"
+                android:layout_height="32dp" />
         </LinearLayout>
 
         <TextView

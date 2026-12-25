@@ -15,13 +15,28 @@ public class BlurHelper {
 
     // blur the screen behind a dialog card; the blur goes away when the card closes
     public static void blurBehind(View root, Dialog dialog) {
+        blurBehind(root, dialog, null);
+    }
+
+    // blur + optional iOS-style source-card zoom animation (when dialog is a CardDialog)
+    public static void blurBehind(View root, Dialog dialog, View sourceView) {
         GlassLite.applyDialog(dialog);                      // simple cards on weak settings
+        if (dialog instanceof CardDialog) {
+            ((CardDialog) dialog).attachTransition(root, sourceView);
+        }
         if (root == null) return;
         if (!Perf.blur(dialog.getContext())) return;        // Performance: no blur at all
 
         if (Build.VERSION.SDK_INT >= 31) {
-            root.setRenderEffect(RenderEffect.createBlurEffect(24f, 24f, Shader.TileMode.CLAMP));
-            dialog.setOnDismissListener(d -> root.setRenderEffect(null));
+            Runnable cleanup = () -> root.setRenderEffect(null);
+            if (dialog instanceof CardDialog) {
+                // CardDialog animates the blur radius smoothly 0 -> 26 -> 0
+                ((CardDialog) dialog).setAnimatesBlur(true);
+                ((CardDialog) dialog).setBlurCleanup(cleanup);
+            } else {
+                root.setRenderEffect(RenderEffect.createBlurEffect(24f, 24f, Shader.TileMode.CLAMP));
+                dialog.setOnDismissListener(d -> cleanup.run());
+            }
             return;
         }
 
@@ -35,11 +50,16 @@ public class BlurHelper {
         veil.setScaleType(ImageView.ScaleType.FIT_XY);
         ((ViewGroup) root).addView(veil, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        dialog.setOnDismissListener(d -> {
+        Runnable cleanup = () -> {
             ((ViewGroup) root).removeView(veil);
             veil.setImageDrawable(null);
             if (!blurred.isRecycled()) blurred.recycle();
-        });
+        };
+        if (dialog instanceof CardDialog) {
+            ((CardDialog) dialog).setBlurCleanup(cleanup);
+        } else {
+            dialog.setOnDismissListener(d -> cleanup.run());
+        }
     }
 
     private static Bitmap blurredCopy(View v) {

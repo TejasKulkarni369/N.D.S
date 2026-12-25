@@ -20,7 +20,7 @@ import androidx.core.content.res.ResourcesCompat;
 
 public class IntroView extends View {
 
-    private static final long DURATION = 1700;
+    private static final long DURATION = 750;
 
     private float t = 0f;   // timeline 0..1
     private final float d;
@@ -45,7 +45,7 @@ public class IntroView extends View {
 
     // the app intro
     public IntroView(Context ctx) {
-        this(ctx, "N.D.S", "Block your Distractions", false);
+        this(ctx, "N.D.S", "Be more Productive", false);
     }
 
     // any intro (the Focus intro uses focus = true)
@@ -207,7 +207,7 @@ public class IntroView extends View {
                 .alpha(0f)
                 .scaleX(1.12f)
                 .scaleY(1.12f)
-                .setDuration(Motion.ms(getContext(), 460))
+                .setDuration(Motion.ms(getContext(), 260))
                 .setInterpolator(Motion.DECEL)
                 .withEndAction(() -> {
                     ViewGroup p = (ViewGroup) getParent();

@@ -1,9 +1,11 @@
 package com.example.nds;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
@@ -28,8 +30,11 @@ public class GlowBackgroundView extends View {
         float angle, speed, targetSpeed;
         float nextChange;        // seconds until a new random pattern
         int color;
-        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Bitmap bmp;
+        final RectF dst = new RectF();
     }
+
+    private final Paint drawPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private final Blob[] blobs = new Blob[2];
     private final Random rnd = new Random();
@@ -91,10 +96,18 @@ public class GlowBackgroundView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        // Pre-render each smooth radial gradient once into a small 128x128 bitmap
+        // so every ambient frame just blits 2 bitmaps instead of running full-screen shaders
+        final int tex = 128;
+        final float half = tex * 0.5f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         for (Blob b : blobs) {
             b.radius = b.radiusFrac * w;
-            b.paint.setShader(new RadialGradient(
-                    0, 0, b.radius, b.color, b.color & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            if (b.bmp == null) b.bmp = Bitmap.createBitmap(tex, tex, Bitmap.Config.ARGB_8888);
+            else b.bmp.eraseColor(0);
+            p.setShader(new RadialGradient(
+                    half, half, half, b.color, b.color & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            new Canvas(b.bmp).drawCircle(half, half, half, p);
         }
     }
 
@@ -131,10 +144,10 @@ public class GlowBackgroundView extends View {
                 y = h * b.cy;
             }
 
-            canvas.save();
-            canvas.translate(x, y);
-            canvas.drawCircle(0, 0, b.radius, b.paint);
-            canvas.restore();
+            if (b.bmp != null) {
+                b.dst.set(x - b.radius, y - b.radius, x + b.radius, y + b.radius);
+                canvas.drawBitmap(b.bmp, null, b.dst, drawPaint);
+            }
         }
 
         // a slow glow does not need 60+ frames a second: fewer frames, less heat and battery

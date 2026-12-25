@@ -26,19 +26,18 @@ import java.util.Locale;
 public class AppDetailDialog {
 
     public static void show(Context ctx, AppUsage u, int opens) {
-        Dialog d = new Dialog(ctx, R.style.NdsDialog);
+        show(ctx, u, opens, null);
+    }
+
+    public static void show(Context ctx, AppUsage u, int opens, View sourceView) {
+        CardDialog d = new CardDialog(ctx, R.style.NdsDialog);
         d.setContentView(R.layout.dialog_app_detail);
 
         boolean hasLimit = u.limitMin > 0;
         boolean locked = hasLimit && u.usedMin >= u.limitMin;
 
         ImageView iconView = d.findViewById(R.id.detailIcon);
-        Drawable icon;
-        try {
-            icon = ctx.getPackageManager().getApplicationIcon(u.pkg);
-        } catch (PackageManager.NameNotFoundException e) {
-            icon = null;
-        }
+        Drawable icon = AppIcons.get(ctx, u.pkg);
         if (icon != null && locked) icon = LockedIcon.of(ctx, icon);
         iconView.setImageDrawable(icon);
 
@@ -118,9 +117,9 @@ public class AppDetailDialog {
             w.setDimAmount(0.3f);
         }
 
-        // blur the screen behind the card
+        // blur the screen behind the card and zoom out of the tapped row
         if (ctx instanceof Activity) {
-            BlurHelper.blurBehind(((Activity) ctx).findViewById(R.id.main), d);
+            BlurHelper.blurBehind(((Activity) ctx).findViewById(R.id.main), d, sourceView);
         }
         d.show();
     }

@@ -88,6 +88,39 @@ public class BlockService extends Service {
     // apps locked because their GOAL is reached: pkg -> the sentence shown on the Time's up screen
     private volatile Map<String, String> goalLockMsg = new ConcurrentHashMap<>();
     private volatile Set<String> focusAllowed = new HashSet<>();   // empty = Focus is off
+    private volatile long allowedVersion = -1;
+    private static volatile long launchGraceUntil = 0;
+    private static volatile String launchGracePkg = null;
+    private static volatile boolean emergencyAuthActive = false;
+
+    // called by FocusActivity right before launching a verified emergency/allowed app
+    // so transient launcher/trampoline frames AND fingerprint/face app-lock prompts work smoothly
+    public static void allowEmergencyLaunch(String pkg) {
+        launchGracePkg = pkg;
+        launchGraceUntil = System.currentTimeMillis() + 3000L;
+        emergencyAuthActive = true;
+    }
+
+    // called when FocusActivity resumes so aggressive enforcement immediately takes over again
+    public static void clearEmergencyLaunch() {
+        launchGracePkg = null;
+        launchGraceUntil = 0L;
+        emergencyAuthActive = false;
+    }
+
+    // immediately pull FocusActivity back when user tries Home/Recents during Focus
+    public static void snapBackToFocus(Context c) {
+        if (!FocusStore.isActive(c)) return;
+        try {
+            Intent i = new Intent(c, FocusActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            c.startActivity(i);
+        } catch (Exception ignored) {
+        }
+    }
     private volatile boolean protectedNow = false;                 // uninstall protection is active
     private volatile boolean watchingSettings = false;             // Settings is in front while protected
     private volatile long guardHoldUntil = 0;
@@ -108,7 +141,8 @@ public class BlockService extends Service {
             "specialaccess", "specialappaccess"};
     // ---- worker-thread state ----
     private boolean focusWas = false;
-    private long lastSlowAt = 0, lastKillAt = 0, allowedAt = 0, lastLockCheckAt = 0, lastWidgetAt = 0;
+    private long lastSlowAt = 0, lastKillAt = 0, allowedAt = 0, lastLockCheckAt = 0,
+            lastWidgetAt = 0, lastCacheWarmAt = 0;
 
     // how often the guard looks: calmer on weaker phones
     private long activeMs = ACTIVE_MS, idleMs = IDLE_MS, widgetMs = 60000;
@@ -136,8 +170,10 @@ public class BlockService extends Service {
             } catch (Exception ignored) {
             }
             if (screenOn) {
-                boolean busy = !locked.isEmpty() || !focusAllowed.isEmpty() || watchingSettings;
-                bg.postDelayed(this, busy ? activeMs : idleMs);
+                boolean inFocus = !focusAllowed.isEmpty();
+                boolean busy = !locked.isEmpty() || inFocus || watchingSettings;
+                long delay = inFocus ? Math.min(activeMs, 160L) : (busy ? activeMs : idleMs);
+                bg.postDelayed(this, delay);
             }
         }
     };
@@ -166,6 +202,14 @@ public class BlockService extends Service {
             WidgetUpdater.updateAll(this);
         }
 
+        // Self-healing cache: if memory/cache was cleared, re-warm AppList & all icons in seconds
+        if (now - lastCacheWarmAt >= 10000) {
+            lastCacheWarmAt = now;
+            if (!AppList.isWarm() || AppIcons.count() == 0) {
+                Io.run(() -> AppIcons.preloadAll(this, AppList.refreshNow(this)));
+            }
+        }
+
         // Schedule lock-in: a session running right now starts Focus (the alarm does it too;
         // this catches a late alarm, a phone that was off, or a killed app)
         if (now - lastLockCheckAt >= 15000) {
@@ -176,8 +220,11 @@ public class BlockService extends Service {
         // Focus mode on/off
         boolean focus = FocusStore.isActive(this);
         if (focus) {
-            if (focusAllowed.isEmpty() || now - allowedAt > ALLOWED_REFRESH_MS) {
-                focusAllowed = FocusStore.allowed(this);   // cached: it asks the system a lot
+            long ver = FocusStore.version();
+            if (focusAllowed.isEmpty() || allowedVersion != ver
+                    || now - allowedAt > ALLOWED_REFRESH_MS) {
+                focusAllowed = FocusStore.allowed(this);   // refreshed immediately on any Focus change
+                allowedVersion = ver;
                 allowedAt = now;
             }
         } else {
@@ -189,6 +236,8 @@ public class BlockService extends Service {
                 }
             }
             if (!focusAllowed.isEmpty()) focusAllowed = new HashSet<>();
+            allowedVersion = -1;
+            clearEmergencyLaunch();
         }
         if (focus != focusWas) WidgetUpdater.update(this, FocusWidget.class);
         focusWas = focus;
@@ -370,6 +419,14 @@ public class BlockService extends Service {
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_SCREEN_ON);
         ContextCompat.registerReceiver(this, screenReceiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+
+        // Warm AppList & all icons in background whenever BlockService starts (including at boot)
+        bg.post(() -> {
+            try {
+                AppIcons.preloadAll(this, AppList.refreshNow(this));
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     @Override
@@ -411,7 +468,7 @@ public class BlockService extends Service {
         Notification n = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .setContentTitle("N.D.S")
-                .setContentText("Be in Your Limits")
+                .setContentText("Be more Productive")
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();
@@ -437,32 +494,60 @@ public class BlockService extends Service {
 
     // true if this app must not be on the screen during Focus
     private boolean focusViolation(String fg) {
+        if (fg == null) return false;
+        long ver = FocusStore.version();
+        if (FocusStore.isActive(this) && (focusAllowed.isEmpty() || allowedVersion != ver)) {
+            focusAllowed = FocusStore.allowed(this);
+            allowedVersion = ver;
+            allowedAt = System.currentTimeMillis();
+        }
         Set<String> allowed = focusAllowed;
-        if (fg == null || allowed.isEmpty() || allowed.contains(fg)) return false;
+        if (allowed.isEmpty()) return false;
+        if (allowed.contains(fg)) {
+            if (fg.equals(launchGracePkg)) clearEmergencyLaunch();   // target app is now in front
+            return false;
+        }
+        // Allow fingerprint / face lock / PIN / pattern / OEM app-lock prompts
+        // (never roll back to Focus while the user is unlocking an emergency app!)
+        if (SystemApps.isBiometricOrAppLock(fg, UsageRepository.foregroundClass(),
+                emergencyAuthActive)) {
+            return false;
+        }
+        // while an emergency app is still starting, ignore transient non-distracting bounces
+        if (System.currentTimeMillis() < launchGraceUntil
+                && !CategoryStore.distractingPackages(this).contains(fg)) {
+            return false;
+        }
         // Settings may show (under our cover) while N.D.S presses "Force stop"
         return !(fg.equals("com.android.settings")
                 && System.currentTimeMillis() < forceStopUntil);
     }
 
-    // bring the Focus screen to the front and close the app that should not be there
+    // bring the Focus screen to the front aggressively and close the app that should not be there
     private void enforceFocus(String pkg) {
         if (pkg == null) return;
         long now = System.currentTimeMillis();
         if (now < focusHoldUntil) return;
-        focusHoldUntil = now + 800;
+        focusHoldUntil = now + 280;
 
         try {
             Intent i = new Intent(this, FocusActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                     | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             startActivity(i);
         } catch (Exception ignored) {
         }
 
-        // never close the launcher or the status bar
-        if (!pkg.equals(SystemApps.home(this)) && !pkg.startsWith("com.android.systemui")) {
-            ui.postDelayed(() -> killNow(pkg), 1000);
+        // never close the launcher, status bar, or an allowed emergency app
+        if (!pkg.equals(SystemApps.home(this))
+                && !pkg.startsWith("com.android.systemui")
+                && !focusAllowed.contains(pkg)) {
+            killApp(pkg);
+            ui.postDelayed(() -> {
+                if (!focusAllowed.contains(pkg)) killNow(pkg);
+            }, 250);
         }
     }
 

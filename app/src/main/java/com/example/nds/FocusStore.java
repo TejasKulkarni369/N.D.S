@@ -15,6 +15,13 @@ public class FocusStore {
     public static final int MAX_HOURS = 24;
     public static final int APP_COUNT = 5;
 
+    // bumped on every start/exit so BlockService refreshes its allowed set immediately
+    private static volatile long version = 0;
+
+    public static long version() {
+        return version;
+    }
+
     private static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("focus", Context.MODE_PRIVATE);
     }
@@ -27,6 +34,7 @@ public class FocusStore {
                 .putString("apps", TextUtils.join(",", pkgs))
                 .putBoolean("exited", false)
                 .apply();
+        version++;
         WidgetUpdater.update(c, FocusWidget.class);
     }
 
@@ -45,6 +53,7 @@ public class FocusStore {
     // ends Focus right now (used by the Emergency Exit)
     public static void exitNow(Context c) {
         sp(c).edit().putLong("endAt", 0).putBoolean("exited", true).apply();
+        version++;
         WidgetUpdater.update(c, FocusWidget.class);
     }
 
@@ -68,6 +77,7 @@ public class FocusStore {
                 .putString("apps", TextUtils.join(",", pkgs))
                 .putBoolean("exited", false)
                 .apply();
+        version++;
         WidgetUpdater.update(c, FocusWidget.class);
     }
 
@@ -75,7 +85,12 @@ public class FocusStore {
     public static List<String> apps(Context c) {
         String s = sp(c).getString("apps", "");
         List<String> out = new ArrayList<>();
-        if (!s.isEmpty()) out.addAll(Arrays.asList(s.split(",")));
+        if (!s.isEmpty()) {
+            for (String p : s.split(",")) {
+                String trimmed = p.trim();
+                if (!trimmed.isEmpty()) out.add(trimmed);
+            }
+        }
         // an app tagged Distracting never stays open in Focus, even if it was picked earlier
         out.removeAll(CategoryStore.distractingPackages(c));
         return out;

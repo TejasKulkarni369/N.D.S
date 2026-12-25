@@ -100,6 +100,12 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             current = savedInstanceState.getInt("tab", 0);
         } else {
+            // Warm heavy caches in background immediately so Home/Limits/Apps/Focus open instantly
+            final android.content.Context app = getApplicationContext();
+            Io.run(() -> {
+                if (PermissionUtils.hasUsageAccess(app)) UsageRepository.snapshot(app);
+                AppIcons.preloadAll(app, AppList.load(app));
+            });
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.fragmentContainer, new HomeFragment())
                     .commit();
@@ -108,7 +114,7 @@ public class MainActivity extends AppCompatActivity {
                 showIntro();
             } else {
                 // Balanced / Performance: no intro, the app is simply there
-                navBar.postDelayed(this::maybeStartTour, 600);
+                navBar.postDelayed(this::maybeStartTour, 300);
             }
         }
         updateNavColors();
@@ -252,7 +258,85 @@ public class MainActivity extends AppCompatActivity {
         if (bg instanceof GlowBackgroundView) ((GlowBackgroundView) bg).refreshMode();
     }
 
-    // a page transaction with the slide animations only when the mode allows them
+    // blurs the nav bar, Settings gear, and shows a smooth white frosted wash edge-to-edge
+    private android.animation.ValueAnimator chromeBlurAnim;
+
+    public void setChromeBlurred(boolean on, boolean animate) {
+        if (chromeBlurAnim != null) {
+            chromeBlurAnim.cancel();
+            chromeBlurAnim = null;
+        }
+        View settings = findViewById(R.id.settingsBtn);
+        View frost = findViewById(R.id.frostVeil);
+
+        if (frost != null) {
+            frost.animate().cancel();
+            if (on) {
+                frost.setVisibility(View.VISIBLE);
+                if (animate && Motion.on(this)) {
+                    frost.animate().alpha(1f).setDuration(Motion.ms(this, 260))
+                            .setInterpolator(Motion.IOS_OPEN).start();
+                } else {
+                    frost.setAlpha(1f);
+                }
+            } else {
+                if (animate && Motion.on(this)) {
+                    frost.animate().alpha(0f).setDuration(Motion.ms(this, 180))
+                            .setInterpolator(Motion.IOS_CLOSE)
+                            .withEndAction(() -> frost.setVisibility(View.GONE)).start();
+                } else {
+                    frost.setAlpha(0f);
+                    frost.setVisibility(View.GONE);
+                }
+            }
+        }
+
+        if (Build.VERSION.SDK_INT < 31 || !Perf.blur(this)) {
+            if (navBar != null) {
+                if (Build.VERSION.SDK_INT >= 31) navBar.setRenderEffect(null);
+                navBar.setAlpha(on ? 0.45f : 1f);
+            }
+            if (settings != null) {
+                if (Build.VERSION.SDK_INT >= 31) settings.setRenderEffect(null);
+                if (!FocusStore.isActive(this)) settings.setAlpha(on ? 0.45f : 1f);
+            }
+            return;
+        }
+        if (navBar != null) navBar.setAlpha(1f);
+        if (settings != null && !FocusStore.isActive(this)) settings.setAlpha(1f);
+        if (!animate || !Motion.on(this)) {
+            android.graphics.RenderEffect eff = on ? chromeBlurEffect(12f) : null;
+            if (navBar != null) navBar.setRenderEffect(eff);
+            if (settings != null) settings.setRenderEffect(eff);
+            return;
+        }
+        chromeBlurAnim = android.animation.ValueAnimator.ofFloat(on ? 0f : 12f, on ? 12f : 0f);
+        chromeBlurAnim.setDuration(Motion.ms(this, on ? 280 : 200));
+        chromeBlurAnim.setInterpolator(on ? Motion.IOS_OPEN : Motion.IOS_CLOSE);
+        chromeBlurAnim.addUpdateListener(a -> {
+            float r = (float) a.getAnimatedValue();
+            android.graphics.RenderEffect eff = r > 0.5f ? chromeBlurEffect(r) : null;
+            if (navBar != null) navBar.setRenderEffect(eff);
+            if (settings != null) settings.setRenderEffect(eff);
+        });
+        chromeBlurAnim.start();
+    }
+
+    // TileMode.DECAL keeps rounded pill silhouettes soft with zero sharp rectangular box edges
+    @androidx.annotation.RequiresApi(31)
+    private static android.graphics.RenderEffect chromeBlurEffect(float radius) {
+        return android.graphics.RenderEffect.createBlurEffect(
+                radius, radius, android.graphics.Shader.TileMode.DECAL);
+    }
+
+    // clean normal blur behind the floating menu (no black screen, no heavy white wash)
+    @androidx.annotation.RequiresApi(31)
+    static android.graphics.RenderEffect whiteBlurEffect(float radius) {
+        return android.graphics.RenderEffect.createBlurEffect(
+                radius, radius, android.graphics.Shader.TileMode.CLAMP);
+    }
+
+    // secondary pages (editors, Settings, Goals, etc.) use the original slide transition
     private FragmentTransaction pageTx() {
         FragmentTransaction t = getSupportFragmentManager().beginTransaction();
         if (Perf.pageAnim(this)) {
@@ -295,7 +379,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        Dialog d = new Dialog(this, R.style.NdsDialog);
+        CardDialog d = new CardDialog(this, R.style.NdsDialog);
         d.setContentView(R.layout.dialog_focus_confirm);
         d.findViewById(R.id.focusNo).setOnClickListener(v -> d.dismiss());
         d.findViewById(R.id.focusYes).setOnClickListener(v -> {
@@ -310,7 +394,7 @@ public class MainActivity extends AppCompatActivity {
             w.setGravity(Gravity.CENTER);
             w.setDimAmount(0.3f);
         }
-        BlurHelper.blurBehind(findViewById(R.id.main), d);
+        BlurHelper.blurBehind(findViewById(R.id.main), d, findViewById(R.id.focusBtn));
         d.show();
     }
 
@@ -342,23 +426,23 @@ public class MainActivity extends AppCompatActivity {
         View glow = main.getChildAt(0);
         View container = findViewById(R.id.fragmentContainer);
 
-        glow.animate().alpha(1f).setDuration(900).start();
+        glow.animate().alpha(1f).setDuration(420).start();
         container.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(100)
-                .setDuration(650)
+                .setStartDelay(40)
+                .setDuration(340)
                 .setInterpolator(new DecelerateInterpolator(2f))
                 .start();
         navBar.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(220)
-                .setDuration(650)
+                .setStartDelay(90)
+                .setDuration(340)
                 .setInterpolator(new DecelerateInterpolator(2f))
                 .start();
 
-        navBar.postDelayed(this::maybeStartTour, 1400);
+        navBar.postDelayed(this::maybeStartTour, 650);
     }
 
     private Fragment fragmentFor(int tab) {
@@ -495,13 +579,13 @@ public class MainActivity extends AppCompatActivity {
         }
         t.replace(R.id.fragmentContainer, fragmentFor(tab)).commit();
 
-        // the orange pill: smooth in Quality, quick in Balanced, instant in Performance
+        // the orange pill glides smoothly in sync with the horizontal slide
         if (Perf.pageAnim(this)) {
             navPill.animate().cancel();
             navPill.animate()
                     .translationX(SLOT[tab] * pillW)
-                    .setDuration(Motion.ms(this, 420))
-                    .setInterpolator(Motion.STANDARD)
+                    .setDuration(Motion.ms(this, 320))
+                    .setInterpolator(Motion.IOS_OPEN)
                     .start();
         } else {
             navPill.setTranslationX(SLOT[tab] * pillW);

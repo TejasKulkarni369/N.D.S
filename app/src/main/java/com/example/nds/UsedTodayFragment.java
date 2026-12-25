@@ -79,13 +79,13 @@ public class UsedTodayFragment extends Fragment {
     }
 
     // tapping an app shows its details card with the History
-    private void openApp(UsedAppAdapter.Row r) {
+    private void openApp(UsedAppAdapter.Row r, View sourceView) {
         Context ctx = requireContext();
         AppUsage u = (snap == null) ? null : UsageRepository.usageFor(ctx, snap, r.pkg);
         if (u == null) {
             // not a Distracting app: it has no limit
             u = new AppUsage(r.pkg, r.label, r.ms, 0);
         }
-        AppDetailDialog.show(ctx, u, r.opens);
+        AppDetailDialog.show(ctx, u, r.opens, sourceView);
     }
 }

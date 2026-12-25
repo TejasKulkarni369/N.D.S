@@ -17,6 +17,9 @@ public class Motion {
     public static final Interpolator STANDARD = new PathInterpolator(0.2f, 0f, 0f, 1f);
     public static final Interpolator DECEL = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
     public static final Interpolator ACCEL = new PathInterpolator(0.3f, 0f, 0.8f, 0.15f);
+    // iOS-style app open/close curves: crisp fast launch with silky spring settle
+    public static final Interpolator IOS_OPEN = new PathInterpolator(0.18f, 1.0f, 0.28f, 1.0f);
+    public static final Interpolator IOS_CLOSE = new PathInterpolator(0.32f, 0.0f, 0.65f, 1.0f);
 
     private static boolean systemOn = true;
     private static long systemCheckedAt = 0;

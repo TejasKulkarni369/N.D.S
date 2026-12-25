@@ -20,8 +20,65 @@ public class SystemApps {
             "com.samsung.android.incallui",
             "com.samsung.android.dialer",
             "com.google.android.permissioncontroller",
-            "com.android.permissioncontroller"
+            "com.android.permissioncontroller",
+            "com.android.keyguard",
+            "com.samsung.android.biometrics.app.setting",
+            "com.samsung.android.applock",
+            "com.vivo.fingerprintui"
     };
+
+    // OEM security/app-lock hosts allowed ONLY during an active emergency app launch/unlock
+    private static final String[] SECURITY_HOSTS = {
+            "com.oplus.safecenter",
+            "com.oplus.securitypermission",
+            "com.oplus.biometrics",
+            "com.coloros.safecenter",
+            "com.coloros.securitypermission",
+            "com.vivo.appfilter",
+            "com.vivo.permissionmanager",
+            "com.vivo.abe",
+            "com.iqoo.secure",
+            "com.miui.securitycenter",
+            "com.miui.guardprovider",
+            "com.xiaomi.biometric",
+            "com.huawei.systemmanager",
+            "com.hihonor.systemmanager",
+            "com.samsung.android.lool",
+            "com.google.android.gms",
+            "com.android.settings"
+    };
+
+    private static final String[] AUTH_KEYWORDS = {
+            "biometric", "fingerprint", "facelock", "faceunlock", "face_unlock",
+            "applock", "app_lock", "keyguard", "confirmdevicecredential", "confirm_lock",
+            "verifycredential", "passcode", "password", "pattern", "pincheck",
+            "securityverify", "authprompt", "authenticat", "lockscreen", "privacylock",
+            "applockactivity", "safecenter"
+    };
+
+    /** True when the foreground package or activity class is a fingerprint / face / app-lock prompt. */
+    public static boolean isBiometricOrAppLock(String pkg, String cls, boolean inEmergencyLaunch) {
+        if (pkg != null) {
+            String p = pkg.toLowerCase(java.util.Locale.ROOT);
+            if (p.contains("biometric") || p.contains("fingerprint") || p.contains("applock")
+                    || p.contains("app_lock") || p.contains("keyguard") || p.contains("facelock")
+                    || p.contains("appfilter") || p.contains("privacylock")) {
+                return true;
+            }
+        }
+        if (cls != null) {
+            String c = cls.toLowerCase(java.util.Locale.ROOT);
+            for (String kw : AUTH_KEYWORDS) {
+                if (c.contains(kw)) return true;
+            }
+        }
+        if (inEmergencyLaunch && pkg != null) {
+            for (String host : SECURITY_HOSTS) {
+                if (host.equals(pkg)) return true;
+            }
+        }
+        return false;
+    }
 
     public static String dialer(Context c) {
         try {

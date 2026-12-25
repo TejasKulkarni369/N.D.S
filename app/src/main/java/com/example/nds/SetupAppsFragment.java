@@ -148,7 +148,7 @@ public class SetupAppsFragment extends Fragment {
             Context ctx = h.itemView.getContext();
 
             h.name.setText(r.item.label);
-            h.icon.setImageDrawable(AppIcons.get(ctx, r.item.pkg));
+            AppIcons.bind(h.icon, r.item.pkg);
             h.check.setChecked(r.checked);
             h.hint.setText(r.checked
                     ? "Daily limit: " + UsageRepository.formatMinutes(

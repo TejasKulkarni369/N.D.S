@@ -8,6 +8,13 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.SystemClock;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -74,6 +81,11 @@ public class UsageRepository {
         return isInstalled(pkg) && !pkg.equals(homePkg);
     }
 
+    // allows AppList to pre-populate the label cache during its single PackageManager scan
+    public static synchronized void cacheLabel(String pkg, String label) {
+        if (pkg != null && label != null) labels.put(pkg, label);
+    }
+
     @SuppressWarnings("deprecation")
     public static synchronized String labelFor(Context ctx, String pkg) {
         String label = labels.get(pkg);
@@ -91,9 +103,12 @@ public class UsageRepository {
 
     // ---- incremental tracking: the whole day is read ONCE, after that only new events ----
     private static final Object TRACK_LOCK = new Object();
+    private static final int SNAP_MAGIC = 0x4E555331;   // "NUS1"
     private static String trkDayKey = null;         // trusted day string this state belongs to
     private static long trkDay = 0;                 // midnight this state belongs to
     private static long trkLastTs = 0;              // newest event time already processed
+    private static long trkSavedAt = 0;             // last disk checkpoint (elapsedRealtime)
+    private static boolean trkLoadedDisk = false;
     private static final Map<String, Long> trkDone = new HashMap<>();      // closed sessions today
     private static final Map<String, Integer> trkOpens = new HashMap<>();
     private static String trkCur = null;            // app on screen
@@ -168,6 +183,13 @@ public class UsageRepository {
             long midnight = trkMidnight();
             String dayKey = TrustedClock.today(ctx);
 
+            // On fresh process start, try restoring today's binary checkpoint so we don't re-scan
+            // thousands of UsageEvents from midnight
+            if (!trkLoadedDisk) {
+                trkLoadedDisk = true;
+                restoreSnapshot(ctx, dayKey, midnight, now);
+            }
+
             // new day (by the trusted clock): start again from midnight
             if (!dayKey.equals(trkDayKey)) {
                 trkDone.clear();
@@ -211,12 +233,79 @@ public class UsageRepository {
                 if (it.next().getValue() < trkLastTs - 6000) it.remove();
             }
 
+            // Persist incremental checkpoint every 30s so process restarts resume instantly
+            long el = SystemClock.elapsedRealtime();
+            if (el - trkSavedAt >= 30_000L) {
+                trkSavedAt = el;
+                saveSnapshot(ctx, dayKey, trkLastTs);
+            }
+
             Map<String, Long> total = new HashMap<>(trkDone);
             if (trkCur != null && counts(trkCur)) {          // app still on screen
                 Long old = total.get(trkCur);
                 total.put(trkCur, (old == null ? 0L : old) + Math.max(0L, now - trkCurStart));
             }
             return new Snapshot(total, new HashMap<>(trkOpens), trkCur);
+        }
+    }
+
+    private static File snapFile(Context ctx) {
+        return new File(ctx.getApplicationContext().getNoBackupFilesDir(), "usage_snap.bin");
+    }
+
+    private static void restoreSnapshot(Context ctx, String dayKey, long midnight, long now) {
+        File f = snapFile(ctx);
+        if (!f.exists()) return;
+        try (DataInputStream in = new DataInputStream(
+                new BufferedInputStream(new FileInputStream(f), 4096))) {
+            if (in.readInt() != SNAP_MAGIC) return;
+            String savedDay = in.readUTF();
+            long savedTs = in.readLong();
+            if (!dayKey.equals(savedDay) || savedTs < midnight || savedTs > now) return;
+
+            int doneCount = in.readInt();
+            if (doneCount < 0 || doneCount > 2000) return;
+            for (int i = 0; i < doneCount; i++) {
+                trkDone.put(in.readUTF(), in.readLong());
+            }
+            int openCount = in.readInt();
+            if (openCount < 0 || openCount > 2000) return;
+            for (int i = 0; i < openCount; i++) {
+                trkOpens.put(in.readUTF(), in.readInt());
+            }
+            trkDayKey = savedDay;
+            trkDay = midnight;
+            trkLastTs = savedTs;
+        } catch (Exception ignored) {
+            trkDone.clear();
+            trkOpens.clear();
+            trkDayKey = null;
+        }
+    }
+
+    private static void saveSnapshot(Context ctx, String dayKey, long lastTs) {
+        if (dayKey == null) return;
+        File f = snapFile(ctx);
+        File tmp = new File(f.getParentFile(), "usage_snap.bin.tmp");
+        try (DataOutputStream out = new DataOutputStream(
+                new BufferedOutputStream(new FileOutputStream(tmp), 4096))) {
+            out.writeInt(SNAP_MAGIC);
+            out.writeUTF(dayKey);
+            out.writeLong(lastTs);
+            out.writeInt(trkDone.size());
+            for (Map.Entry<String, Long> e : trkDone.entrySet()) {
+                out.writeUTF(e.getKey());
+                out.writeLong(e.getValue());
+            }
+            out.writeInt(trkOpens.size());
+            for (Map.Entry<String, Integer> e : trkOpens.entrySet()) {
+                out.writeUTF(e.getKey());
+                out.writeInt(e.getValue());
+            }
+            out.flush();
+            if (f.exists()) f.delete();
+            tmp.renameTo(f);
+        } catch (Exception ignored) {
         }
     }
 

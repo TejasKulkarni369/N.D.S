@@ -32,6 +32,8 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.VH> {
         void onCheck(Task t, int index, boolean checked);
     }
 
+    private final SimpleDateFormat whenFmt =
+            new SimpleDateFormat("EEE, d MMM · h:mm a", Locale.getDefault());
     private List<Task> items = new ArrayList<>();
     private final Listener listener;
 
@@ -110,8 +112,7 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.VH> {
         }
         h.checks.setVisibility(t.checks.isEmpty() ? View.GONE : View.VISIBLE);
 
-        String when = new SimpleDateFormat("EEE, d MMM · h:mm a", Locale.getDefault())
-                .format(new Date(t.timeMs));
+        String when = whenFmt.format(new Date(t.timeMs));
         String progress = t.checks.isEmpty()
                 ? "" : " · " + t.checksDone() + "/" + t.checks.size();
 
@@ -145,10 +146,16 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.VH> {
     }
 
     private static void circle(View v, int color) {
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
+        android.graphics.drawable.Drawable ex = v.getBackground();
+        GradientDrawable g;
+        if (ex instanceof GradientDrawable) {
+            g = (GradientDrawable) ex;
+        } else {
+            g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            v.setBackground(g);
+        }
         g.setColor(color);
-        v.setBackground(g);
     }
 
     @Override

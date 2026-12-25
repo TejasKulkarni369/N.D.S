@@ -12,13 +12,21 @@ public class WidgetUpdater {
             FocusWidget.class, AppTimeWidget.class
     };
 
-    // redraw every widget that is on the home screen (cheap when there are none)
+    // redraw every widget that is on the home screen (runs off the main thread)
     public static void updateAll(Context c) {
-        for (Class<? extends NdsWidget> cls : ALL) update(c, cls);
+        Context app = c.getApplicationContext();
+        Io.run(() -> {
+            for (Class<? extends NdsWidget> cls : ALL) updateNow(app, cls);
+        });
     }
 
-    // a widget whose content did not change is not sent to the launcher again
+    // a widget whose content did not change is not sent to the launcher again (runs off UI thread)
     public static void update(Context c, Class<? extends NdsWidget> cls) {
+        Context app = c.getApplicationContext();
+        Io.run(() -> updateNow(app, cls));
+    }
+
+    private static void updateNow(Context c, Class<? extends NdsWidget> cls) {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             int[] ids = m.getAppWidgetIds(new ComponentName(c, cls));

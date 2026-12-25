@@ -8,7 +8,7 @@ import java.util.concurrent.Executors;
 /** One small pool for work that must not run on the main thread (loading app lists, ...). */
 public class Io {
 
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(2, runnable -> {
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(3, runnable -> {
         Thread t = new Thread(runnable, "nds-io");
         t.setDaemon(true);
         t.setPriority(Thread.NORM_PRIORITY - 1);   // never competes with the screen

@@ -22,9 +22,13 @@ import java.util.Locale;
 public class ExitHistoryDialog {
 
     public static void show(Activity activity) {
+        show(activity, null);
+    }
+
+    public static void show(Activity activity, View sourceView) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
-        Dialog d = new Dialog(activity, R.style.NdsDialog);
+        CardDialog d = new CardDialog(activity, R.style.NdsDialog);
         d.setContentView(R.layout.dialog_exit_history);
 
         TextView summary = d.findViewById(R.id.exitHistSummary);
@@ -99,7 +103,7 @@ public class ExitHistoryDialog {
             w.setGravity(Gravity.CENTER);
             w.setDimAmount(0.3f);
         }
-        BlurHelper.blurBehind(activity.findViewById(R.id.main), d);
+        BlurHelper.blurBehind(activity.findViewById(R.id.main), d, sourceView);
         d.show();
     }
 }

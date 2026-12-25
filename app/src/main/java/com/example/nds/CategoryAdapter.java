@@ -63,14 +63,13 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.VH> {
 
         h.name.setText(a.label);
 
-        Drawable icon;
-        try {
-            icon = ctx.getPackageManager().getApplicationIcon(a.pkg);
-        } catch (PackageManager.NameNotFoundException e) {
-            icon = null;
+        if (isLocked) {
+            Drawable icon = AppIcons.get(ctx, a.pkg);
+            if (icon != null) icon = LockedIcon.of(ctx, icon);
+            h.icon.setImageDrawable(icon);
+        } else {
+            AppIcons.bind(h.icon, a.pkg);
         }
-        if (icon != null && isLocked) icon = LockedIcon.of(ctx, icon);
-        h.icon.setImageDrawable(icon);
 
         bindTags(h, cat, isLocked);
 
@@ -115,19 +114,26 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.VH> {
     }
 
     private static void style(TextView t, boolean on, int color, boolean dim) {
-        float d = t.getResources().getDisplayMetrics().density;
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(12 * d);
+        Drawable existing = t.getBackground();
+        GradientDrawable bg;
+        if (existing instanceof GradientDrawable) {
+            bg = (GradientDrawable) existing;
+        } else {
+            bg = new GradientDrawable();
+            bg.setCornerRadius(12 * t.getResources().getDisplayMetrics().density);
+            t.setBackground(bg);
+        }
         bg.setColor(on ? color : 0x14FFFFFF);
-        t.setBackground(bg);
         t.setTextColor(on ? 0xFF1A0E05 : 0xFFC9C9CF);
         t.setAlpha(dim ? 0.45f : 1f);
     }
 
     // the search box: show only the apps whose name contains the text
     public void filter(String query) {
-        items = AppSearch.filter(all, query);
-        notifyDataSetChanged();
+        List<AppList.Item> next = AppSearch.filter(all, query);
+        androidx.recyclerview.widget.DiffUtil.DiffResult diff = AppSearch.diff(items, next);
+        items = next;
+        diff.dispatchUpdatesTo(this);
     }
 
     @Override

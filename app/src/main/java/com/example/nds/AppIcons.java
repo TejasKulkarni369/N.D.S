@@ -1,27 +1,122 @@
 package com.example.nds;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.util.LruCache;
+import android.widget.ImageView;
 
-// app icons are decoded once and kept (scrolling a list no longer decodes them again)
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.List;
+
+/**
+ * Two-tier app icon cache:
+ * - L1: In-memory LruCache of compact 48dp Bitmaps (0ms read, low RAM)
+ * - L2: Disk WebP/PNG files in noBackupFilesDir (~0.5ms read after reboot, skips slow adaptive-icon XML decode)
+ */
 public class AppIcons {
 
-    private static final LruCache<String, Drawable.ConstantState> CACHE = new LruCache<>(60);
+    private static final LruCache<String, Bitmap> CACHE = new LruCache<>(250);
+    private static volatile File cacheDir = null;
+
+    public static int count() {
+        return CACHE.size();
+    }
+
+    private static File dir(Context c) {
+        File d = cacheDir;
+        if (d == null) {
+            d = new File(c.getApplicationContext().getNoBackupFilesDir(), "icon_cache");
+            if (!d.exists()) d.mkdirs();
+            cacheDir = d;
+        }
+        return d;
+    }
+
+    private static File fileFor(Context c, String pkg) {
+        // Safe filename from package name
+        String safe = pkg.replaceAll("[^a-zA-Z0-9._-]", "_");
+        return new File(dir(c), safe + ".img");
+    }
 
     public static Drawable get(Context c, String pkg) {
-        Drawable.ConstantState cs = CACHE.get(pkg);
-        if (cs != null) return cs.newDrawable(c.getResources());
+        if (pkg == null) return null;
+        Bitmap bmp = getBitmap(c, pkg);
+        return bmp == null ? null : new BitmapDrawable(c.getResources(), bmp);
+    }
+
+    private static Bitmap getBitmap(Context c, String pkg) {
+        Bitmap cached = CACHE.get(pkg);
+        if (cached != null && !cached.isRecycled()) return cached;
+
+        // L2 disk check (fast binary bitmap decode)
+        File f = fileFor(c, pkg);
+        if (f.exists()) {
+            Bitmap disk = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (disk != null) {
+                CACHE.put(pkg, disk);
+                return disk;
+            }
+        }
+
+        // L3 fallback: decode from PackageManager once, rasterize to 48dp, and persist to L2 disk
         try {
             Drawable d = c.getPackageManager().getApplicationIcon(pkg);
-            Drawable.ConstantState st = d.getConstantState();
-            if (st != null) {
-                CACHE.put(pkg, st);
-                return st.newDrawable(c.getResources());
-            }
-            return d;
+            int size = Math.max(48, Math.round(48 * c.getResources().getDisplayMetrics().density));
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            d.setBounds(0, 0, size, size);
+            d.draw(canvas);
+            CACHE.put(pkg, bmp);
+            writeDisk(f, bmp);
+            return bmp;
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    private static void writeDisk(File f, Bitmap bmp) {
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            Bitmap.CompressFormat fmt = Build.VERSION.SDK_INT >= 30
+                    ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.PNG;
+            bmp.compress(fmt, 85, out);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Instant UI-thread icon bind: hits L1 RAM immediately or loads L2 disk/PM off the main thread. */
+    public static void bind(ImageView iv, String pkg) {
+        if (iv == null || pkg == null) return;
+        iv.setTag(R.id.iconPkgTag, pkg);
+        Bitmap cached = CACHE.get(pkg);
+        if (cached != null && !cached.isRecycled()) {
+            iv.setImageDrawable(new BitmapDrawable(iv.getResources(), cached));
+            return;
+        }
+        iv.setImageDrawable(null);
+        final Context app = iv.getContext().getApplicationContext();
+        Io.run(() -> {
+            Bitmap bmp = getBitmap(app, pkg);
+            if (bmp == null) return;
+            iv.post(() -> {
+                if (pkg.equals(iv.getTag(R.id.iconPkgTag))) {
+                    iv.setImageDrawable(new BitmapDrawable(iv.getResources(), bmp));
+                }
+            });
+        });
+    }
+
+    /** Pre-warms L1 & L2 icon caches on a background thread for all listed apps. */
+    public static void preloadAll(Context c, List<AppList.Item> items) {
+        if (items == null) return;
+        for (int i = 0; i < items.size(); i++) {
+            String pkg = items.get(i).pkg;
+            if (CACHE.get(pkg) == null) getBitmap(c, pkg);
         }
     }
 }

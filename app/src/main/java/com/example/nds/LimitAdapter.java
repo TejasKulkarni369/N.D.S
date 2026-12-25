@@ -19,12 +19,17 @@ public class LimitAdapter extends RecyclerView.Adapter<LimitAdapter.VH> {
         void onChange(AppUsage u, int delta);
     }
 
-    private final List<AppUsage> items;
+    private List<AppUsage> items;
     private final Listener listener;
 
     public LimitAdapter(List<AppUsage> items, Listener listener) {
         this.items = items;
         this.listener = listener;
+    }
+
+    public void setItems(List<AppUsage> items) {
+        this.items = items;
+        notifyDataSetChanged();
     }
 
     static class VH extends RecyclerView.ViewHolder {

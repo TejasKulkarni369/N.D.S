@@ -88,16 +88,16 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.settingsBack).setOnClickListener(
                 b -> ((MainActivity) requireActivity()).closeEditor());
 
-        // run the whole tour again (with warning card)
-        v.findViewById(R.id.settingsTour).setOnClickListener(b -> askRetour());
+        // run the whole tour again (with confirmation card)
+        v.findViewById(R.id.settingsTour).setOnClickListener(this::askRetour);
         return v;
     }
 
-    private void askRetour() {
+    private void askRetour(View source) {
         if (!isAdded() || getActivity() == null
                 || getActivity().isFinishing() || getActivity().isDestroyed()) return;
 
-        Dialog d = new Dialog(requireContext(), R.style.NdsDialog);
+        CardDialog d = new CardDialog(requireContext(), R.style.NdsDialog);
         d.setContentView(R.layout.dialog_retour_confirm);
         d.findViewById(R.id.retourNo).setOnClickListener(v -> d.dismiss());
         d.findViewById(R.id.retourYes).setOnClickListener(v -> {
@@ -114,7 +114,7 @@ public class SettingsFragment extends Fragment {
             w.setGravity(Gravity.CENTER);
             w.setDimAmount(0.3f);
         }
-        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), d);
+        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), d, source);
         d.show();
     }
 

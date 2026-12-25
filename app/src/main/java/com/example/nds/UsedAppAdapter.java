@@ -1,7 +1,7 @@
 package com.example.nds;
 
 import android.content.Context;
-import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -34,7 +34,7 @@ public class UsedAppAdapter extends RecyclerView.Adapter<UsedAppAdapter.VH> {
     }
 
     public interface Listener {
-        void onClick(Row r);
+        void onClick(Row r, View sourceView);
     }
 
     private final List<Row> items;
@@ -78,23 +78,25 @@ public class UsedAppAdapter extends RecyclerView.Adapter<UsedAppAdapter.VH> {
         h.time.setText(r.ms < 60000 ? "<1m"
                 : UsageRepository.formatMinutes((int) (r.ms / 60000)));
 
-        try {
-            h.icon.setImageDrawable(ctx.getPackageManager().getApplicationIcon(r.pkg));
-        } catch (PackageManager.NameNotFoundException e) {
-            h.icon.setImageDrawable(null);
-        }
+        AppIcons.bind(h.icon, r.pkg);
 
         // dot: green = Productive, orange = Distracting, grey = Others
         int color = ContextCompat.getColor(ctx,
                 r.cat == CategoryStore.PRODUCTIVE ? R.color.productive
                         : r.cat == CategoryStore.DISTRACTING ? R.color.orange
                         : R.color.others);
-        GradientDrawable dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
+        Drawable existing = h.dot.getBackground();
+        GradientDrawable dot;
+        if (existing instanceof GradientDrawable) {
+            dot = (GradientDrawable) existing;
+        } else {
+            dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            h.dot.setBackground(dot);
+        }
         dot.setColor(color);
-        h.dot.setBackground(dot);
 
-        h.itemView.setOnClickListener(v -> listener.onClick(r));
+        h.itemView.setOnClickListener(v -> listener.onClick(r, v));
     }
 
     @Override

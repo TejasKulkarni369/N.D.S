@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -21,7 +22,9 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -37,6 +40,7 @@ public class FocusActivity extends AppCompatActivity {
     private GlowRingView ring;
     private TextView timeView, swTime, swToggle, swReset, exitBtn;
     private boolean done = false;
+    private boolean launchingEmergency = false;
 
     // the Focus countdown, once per second
     private final Runnable tick = new Runnable() {
@@ -73,8 +77,8 @@ public class FocusActivity extends AppCompatActivity {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        // a soft fade into and out of the Focus screen (none in Performance)
-        if (Motion.on(this)) overridePendingTransition(R.anim.nds_fade_in, R.anim.nds_fade_out);
+        // iOS-style app open animation (none in Performance)
+        if (Motion.on(this)) overridePendingTransition(R.anim.app_open_enter, R.anim.app_open_exit);
         setContentView(R.layout.activity_focus);
         GlassLite.apply(this, findViewById(R.id.focusRoot));   // simple cards on weak settings
 
@@ -82,6 +86,9 @@ public class FocusActivity extends AppCompatActivity {
             finish();
             return;
         }
+
+        // apply sticky immersive fullscreen right away to hide status & nav bars
+        hideSystemBars();
 
         View root = findViewById(R.id.focusRoot);
         View content = findViewById(R.id.focusContent);
@@ -142,17 +149,56 @@ public class FocusActivity extends AppCompatActivity {
         }
     }
 
+    private void hideSystemBars() {
+        Window w = getWindow();
+        if (w == null) return;
+        WindowCompat.setDecorFitsSystemWindows(w, false);
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
+        if (c == null) return;
+        c.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        c.hide(WindowInsetsCompat.Type.systemBars());
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK
+                || keyCode == KeyEvent.KEYCODE_APP_SWITCH
+                || keyCode == KeyEvent.KEYCODE_SEARCH
+                || keyCode == KeyEvent.KEYCODE_HOME) {
+            return true;   // block navigation keys during Focus
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        // If user pressed Home/Recents (not launching an emergency app), snap right back to Focus
+        if (!done && !launchingEmergency && FocusStore.isActive(this)) {
+            BlockService.snapBackToFocus(this);
+        }
+    }
+
     private void refreshExitLabel() {
         if (ExitStore.isDisabled(this)) {
-            exitBtn.setText("Emergency Exit · disabled");
-            exitBtn.setAlpha(0.45f);
+            exitBtn.setVisibility(View.GONE);
             return;
         }
         int left = ExitStore.left(this);
-        exitBtn.setText(left > 0
-                ? "Emergency Exit · " + left + " left this week"
-                : "Emergency Exit · none left this week");
-        exitBtn.setAlpha(left > 0 ? 1f : 0.45f);
+        if (left <= 0) {
+            exitBtn.setVisibility(View.GONE);
+            return;
+        }
+        exitBtn.setVisibility(View.VISIBLE);
+        exitBtn.setText("Emergency Exit · " + left + " left this week");
+        exitBtn.setAlpha(1f);
     }
 
     // "Are you sure this is an emergency situation?"  Yes, Exit / No
@@ -168,7 +214,7 @@ public class FocusActivity extends AppCompatActivity {
             return;
         }
 
-        Dialog d = new Dialog(this, R.style.NdsDialog);
+        CardDialog d = new CardDialog(this, R.style.NdsDialog);
         d.setContentView(R.layout.dialog_focus_exit);
         ((TextView) d.findViewById(R.id.exitInfo)).setText("You have " + left
                 + " emergency exit" + (left == 1 ? "" : "s")
@@ -186,7 +232,7 @@ public class FocusActivity extends AppCompatActivity {
             w.setGravity(Gravity.CENTER);
             w.setDimAmount(0.3f);
         }
-        BlurHelper.blurBehind(findViewById(R.id.focusRoot), d);
+        BlurHelper.blurBehind(findViewById(R.id.focusRoot), d, exitBtn);
         d.show();
     }
 
@@ -227,8 +273,35 @@ public class FocusActivity extends AppCompatActivity {
     }
 
     private void launch(FocusAppAdapter.App a) {
+        if (a == null || a.pkg == null) return;
+        // Only launch packages that are actually allowed during Focus
+        if (!FocusStore.allowed(this).contains(a.pkg)) return;
+
         Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
-        if (i != null) startActivity(i);
+        if (i == null) {
+            // Fallbacks for Phone / Contacts on devices where getLaunchIntentForPackage returns null
+            if (a.pkg.equals(SystemApps.dialer(this))) {
+                i = new Intent(Intent.ACTION_DIAL).setPackage(a.pkg);
+            } else if (a.pkg.equals(SystemApps.contacts(this))) {
+                i = Intent.makeMainSelectorActivity(
+                        Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS).setPackage(a.pkg);
+            }
+        }
+        if (i == null) {
+            Toast.makeText(this, "Could not open " + a.label, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        launchingEmergency = true;
+        BlockService.allowEmergencyLaunch(a.pkg);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            launchingEmergency = false;
+            BlockService.clearEmergencyLaunch();
+            Toast.makeText(this, "Could not open " + a.label, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static String format(long ms) {
@@ -256,6 +329,9 @@ public class FocusActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        launchingEmergency = false;
+        BlockService.clearEmergencyLaunch();
+        hideSystemBars();
         if (ring != null) {
             refreshExitLabel();
             ring.startPulse();
@@ -275,6 +351,6 @@ public class FocusActivity extends AppCompatActivity {
     @Override
     public void finish() {
         super.finish();
-        if (Motion.on(this)) overridePendingTransition(R.anim.nds_fade_in, R.anim.nds_fade_out);
+        if (Motion.on(this)) overridePendingTransition(R.anim.app_close_enter, R.anim.app_close_exit);
     }
 }

@@ -35,17 +35,11 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <TextView
+    <com.example.nds.IosSwitchView
         android:id="@+id/remToggle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:paddingStart="14dp"
-        android:paddingTop="7dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="7dp"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:layout_width="52dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="10dp" />
 
     <TextView
         android:id="@+id/remDelete"

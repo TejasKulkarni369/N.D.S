@@ -64,8 +64,8 @@ public class HomeFragment extends Fragment {
         othTime = v.findViewById(R.id.othTime);
         othPct = v.findViewById(R.id.othPct);
 
-        adapter = new AppUsageAdapter(u -> AppDetailDialog.show(
-                requireContext(), u, UsageRepository.opensFor(lastSnap, u.pkg)));
+        adapter = new AppUsageAdapter((u, rowView) -> AppDetailDialog.show(
+                requireContext(), u, UsageRepository.opensFor(lastSnap, u.pkg), rowView));
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
 
@@ -74,7 +74,7 @@ public class HomeFragment extends Fragment {
                 b -> ((MainActivity) requireActivity()).openUsedToday());
         // tapping Emergency exits opens its history & disable option
         v.findViewById(R.id.exitsCard).setOnClickListener(
-                b -> ExitHistoryDialog.show(requireActivity()));
+                b -> ExitHistoryDialog.show(requireActivity(), b));
         return v;
     }
 
@@ -131,46 +131,62 @@ public class HomeFragment extends Fragment {
         if (hideData) dataGroup.setVisibility(View.GONE);
     }
 
+    private boolean loading = false;
+
     private void loadData() {
-        Context ctx = requireContext();
-        UsageRepository.Snapshot s = UsageRepository.snapshot(ctx);
-        lastSnap = s;
+        if (loading || !isAdded()) return;
+        loading = true;
+        final Context app = requireContext().getApplicationContext();
 
-        // time-left ring + Distracting apps list
-        List<AppUsage> usage = UsageRepository.usageList(ctx, s);
-        long leftMs = 0, limitMs = 0;
-        for (AppUsage u : usage) {
-            long lim = u.limitMin * 60000L;
-            limitMs += lim;
-            leftMs += Math.max(0, lim - u.usedMs);
-        }
+        Io.run(() -> {
+            UsageRepository.Snapshot s = UsageRepository.snapshot(app);
+            List<AppUsage> usage = UsageRepository.usageList(app, s);
+            long[] cat = UsageRepository.categoryMillis(app, s);
 
-        // big number: total screen time today (all apps)
-        long totalAll = 0;
-        for (long v : s.millis.values()) {
-            totalAll += v;
-        }
-        totalTime.setText(formatLeft(totalAll));
-        totalLimit.setText("Total screen time");
+            long leftMs = 0, limitMs = 0;
+            for (AppUsage u : usage) {
+                long lim = u.limitMin * 60000L;
+                limitMs += lim;
+                leftMs += Math.max(0, lim - u.usedMs);
+            }
+            long totalAll = 0;
+            for (long v : s.millis.values()) totalAll += v;
 
-        // the ring: how much of your app limits is still left
-        ring.setProgress(limitMs == 0 ? 0f : leftMs / (float) limitMs);
-        adapter.setItems(usage);
+            final long fLeftMs = leftMs, fLimitMs = limitMs, fTotalAll = totalAll;
+            final long fTotal = cat[0] + cat[1] + cat[2];
 
-        // balance widget: [0] others, [1] productive, [2] distracting
-        long[] cat = UsageRepository.categoryMillis(ctx, s);
-        long total = cat[0] + cat[1] + cat[2];
+            Io.ui(getActivity(), () -> {
+                loading = false;
+                if (!isAdded()) return;
+                lastSnap = s;
 
-        setWeight(barP, cat[1]);
-        setWeight(barD, cat[2]);
-        setWeight(barO, total == 0 ? 1 : cat[0]);
+                String timeText = formatLeft(fTotalAll);
+                if (!timeText.equals(totalTime.getText().toString())) {
+                    totalTime.setText(timeText);
+                }
+                if (!"Total screen time".contentEquals(totalLimit.getText())) {
+                    totalLimit.setText("Total screen time");
+                }
 
-        prodTime.setText(minutes(cat[1]));
-        distTime.setText(minutes(cat[2]));
-        othTime.setText(minutes(cat[0]));
-        prodPct.setText(percent(cat[1], total));
-        distPct.setText(percent(cat[2], total));
-        othPct.setText(percent(cat[0], total));
+                ring.setProgress(fLimitMs == 0 ? 0f : fLeftMs / (float) fLimitMs);
+                adapter.setItems(usage);
+
+                setWeight(barP, cat[1]);
+                setWeight(barD, cat[2]);
+                setWeight(barO, fTotal == 0 ? 1 : cat[0]);
+
+                setTextIfChanged(prodTime, minutes(cat[1]));
+                setTextIfChanged(distTime, minutes(cat[2]));
+                setTextIfChanged(othTime, minutes(cat[0]));
+                setTextIfChanged(prodPct, percent(cat[1], fTotal));
+                setTextIfChanged(distPct, percent(cat[2], fTotal));
+                setTextIfChanged(othPct, percent(cat[0], fTotal));
+            });
+        });
+    }
+
+    private static void setTextIfChanged(TextView tv, String text) {
+        if (!text.contentEquals(tv.getText())) tv.setText(text);
     }
 
     private String formatLeft(long ms) {
@@ -184,6 +200,7 @@ public class HomeFragment extends Fragment {
 
     private void setWeight(View v, float w) {
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+        if (Math.abs(lp.weight - w) < 0.001f) return;   // avoid redundant layout pass every second
         lp.weight = w;
         v.setLayoutParams(lp);
     }

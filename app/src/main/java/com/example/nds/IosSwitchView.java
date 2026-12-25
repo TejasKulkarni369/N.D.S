@@ -20,7 +20,7 @@ public class IosSwitchView extends View implements Checkable {
         void onCheckedChanged(IosSwitchView view, boolean isChecked);
     }
 
-    private static final int COLOR_ON = 0xFF34C759;       // iOS green
+    private static final int COLOR_ON = 0xFFFF7A1A;       // N.D.S orange
     private static final int COLOR_OFF = 0x38FFFFFF;      // muted dark-glass track
     private static final int COLOR_BORDER = 0x26FFFFFF;
 

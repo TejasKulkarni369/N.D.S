@@ -182,17 +182,17 @@ public class RemindersFragment extends Fragment {
                     + StudyScheduler.timeText(r.hour * 60 + r.minute));
 
             // On / Off: the reminder stays, it just does not ring
-            TextView toggle = row.findViewById(R.id.remToggle);
-            toggle.setText(r.enabled ? "On" : "Off");
-            Chip.style(toggle, r.enabled, d, 14);
-            toggle.setOnClickListener(x -> {
-                Reminder changed = r.withEnabled(!r.enabled);
+            IosSwitchView toggle = row.findViewById(R.id.remToggle);
+            toggle.setCheckedSilent(r.enabled, false);
+            final Reminder[] cur = {r};
+            toggle.setOnCheckedChangeListener((view, isChecked) -> {
+                Reminder changed = cur[0].withEnabled(isChecked);
+                cur[0] = changed;
                 ReminderStore.upsert(ctx, changed);
                 ReminderScheduler.schedule(ctx, changed);   // Off cancels the alarm
-                refreshDaily();
             });
 
-            row.setOnClickListener(x -> editDaily(r));
+            row.setOnClickListener(x -> editDaily(cur[0]));
             row.findViewById(R.id.remDelete).setOnClickListener(x -> {
                 ReminderScheduler.cancel(ctx, r.id);
                 ReminderStore.delete(ctx, r.id);
@@ -205,7 +205,7 @@ public class RemindersFragment extends Fragment {
     // add (existing == null) or change a daily reminder
     private void editDaily(@Nullable Reminder existing) {
         Context ctx = requireContext();
-        Dialog dlg = new Dialog(ctx, R.style.NdsDialog);
+        CardDialog dlg = new CardDialog(ctx, R.style.NdsDialog);
         dlg.setContentView(R.layout.dialog_daily_reminder);
 
         EditText title = dlg.findViewById(R.id.dailyTitle);
@@ -244,7 +244,8 @@ public class RemindersFragment extends Fragment {
             w.setDimAmount(0.4f);
             w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
-        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), dlg);
+        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), dlg,
+                getView() == null ? null : getView().findViewById(R.id.remAddDaily));
         dlg.show();
     }
 }

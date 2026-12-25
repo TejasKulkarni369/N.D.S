@@ -36,15 +36,28 @@ public class ExitsLeftView extends TextView {
         super.onDetachedFromWindow();
     }
 
+    private String lastText = null;
+    private int lastColor = 0;
+
     private void update() {
+        String text;
+        int color;
         if (ExitStore.isDisabled(getContext())) {
-            setText("Emergency exits disabled");
-            setTextColor(ContextCompat.getColor(getContext(), R.color.locked));
-            return;
+            text = "Emergency exits disabled";
+            color = ContextCompat.getColor(getContext(), R.color.locked);
+        } else {
+            int left = ExitStore.left(getContext());
+            text = "Emergency exits left this week: " + left + "/" + ExitStore.WEEKLY;
+            color = ContextCompat.getColor(getContext(),
+                    left == 0 ? R.color.locked : R.color.orange_soft);
         }
-        int left = ExitStore.left(getContext());
-        setText("Emergency exits left this week: " + left + "/" + ExitStore.WEEKLY);
-        setTextColor(ContextCompat.getColor(getContext(),
-                left == 0 ? R.color.locked : R.color.orange_soft));
+        if (!text.equals(lastText)) {
+            lastText = text;
+            setText(text);
+        }
+        if (color != lastColor) {
+            lastColor = color;
+            setTextColor(color);
+        }
     }
 }

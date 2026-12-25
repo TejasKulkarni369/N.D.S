@@ -54,7 +54,7 @@ public class StudyEditFragment extends Fragment {
     private final TextView[] chips = new TextView[7];
     private EditText subject, newChapter;
     private TextView startBtn, endBtn, chapterCount;
-    private CheckBox notifyBox, lockBox;
+    private IosSwitchView notifyBox, lockBox;
     private LinearLayout chapterBox;
 
     @Nullable
@@ -193,7 +193,7 @@ public class StudyEditFragment extends Fragment {
     // "Your Phone will be locked during this Time!"   Cancel / Alright!
     private void askLock(boolean thenSave) {
         Context ctx = requireContext();
-        Dialog d = new Dialog(ctx, R.style.NdsDialog);
+        CardDialog d = new CardDialog(ctx, R.style.NdsDialog);
         d.setContentView(R.layout.dialog_study_lock);
 
         ((TextView) d.findViewById(R.id.lockTime)).setText(
@@ -223,7 +223,7 @@ public class StudyEditFragment extends Fragment {
             w.setGravity(Gravity.CENTER);
             w.setDimAmount(0.3f);
         }
-        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), d);
+        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), d, lockBox);
         d.show();
     }
 

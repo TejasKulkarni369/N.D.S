@@ -1,11 +1,15 @@
 package com.example.nds;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+
+import androidx.recyclerview.widget.DiffUtil;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -16,10 +20,12 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
-/** Ranked search over app lists: exact > prefix > word start > substring > multi-word > initials. */
+/** Ranked search over pre-indexed app lists: exact > prefix > word start > substring > multi-word > initials. */
 public class AppSearch {
 
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
+    private static final Pattern MULTI_SPACE = Pattern.compile("\\s+");
+    private static final long DEBOUNCE_MS = 70L;
 
     private static final class Scored {
         final AppList.Item item;
@@ -45,10 +51,9 @@ public class AppSearch {
         List<Scored> matches = new ArrayList<>();
         for (AppList.Item it : all) {
             if (it == null || it.label == null) continue;
-            int rank = score(it.label, q, qTokens, singleNoSpace);
+            int rank = score(it, q, qTokens, singleNoSpace);
             if (rank >= 0) {
-                String norm = normalize(it.label);
-                int pos = norm.indexOf(q);
+                int pos = it.norm.indexOf(q);
                 matches.add(new Scored(it, rank, pos < 0 ? Integer.MAX_VALUE : pos));
             }
         }
@@ -63,15 +68,39 @@ public class AppSearch {
         return out;
     }
 
-    private static int score(String rawLabel, String q, String[] qTokens, boolean singleNoSpace) {
-        String label = normalize(rawLabel);
+    /** Fast DiffUtil helper for adapters backed by AppList.Item. */
+    public static DiffUtil.DiffResult diff(List<AppList.Item> oldList, List<AppList.Item> newList) {
+        return DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return oldList.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return newList.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldList.get(oldPos).pkg.equals(newList.get(newPos).pkg);
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPos, int newPos) {
+                return true;
+            }
+        });
+    }
+
+    private static int score(AppList.Item it, String q, String[] qTokens, boolean singleNoSpace) {
+        String label = it.norm;
         if (label.isEmpty()) return -1;
 
         if (label.equals(q)) return 0;                  // exact match
         if (label.startsWith(q)) return 1;              // prefix match
 
-        // split on separators AND camelCase boundaries (e.g. "YouTube" -> ["you", "tube"])
-        String[] words = splitWords(stripAccents(rawLabel), true);
+        String[] words = it.words;
         if (singleNoSpace) {
             for (String w : words) {
                 if (w.startsWith(q)) return 2;          // word-start match
@@ -100,12 +129,8 @@ public class AppSearch {
         }
 
         // acronym / initials (e.g. "yt" -> YouTube, "wa" -> WhatsApp, "gp" -> Google Pay)
-        if (singleNoSpace && q.length() >= 2 && words.length >= q.length()) {
-            StringBuilder initials = new StringBuilder(words.length);
-            for (String w : words) {
-                if (!w.isEmpty()) initials.append(w.charAt(0));
-            }
-            if (initials.indexOf(q) >= 0) return 5;
+        if (singleNoSpace && q.length() >= 2 && it.initials.length() >= q.length()) {
+            if (it.initials.contains(q)) return 5;
         }
 
         return -1;
@@ -113,10 +138,26 @@ public class AppSearch {
 
     static String normalize(String s) {
         if (s == null) return "";
-        return stripAccents(s).toLowerCase(Locale.ROOT).trim().replaceAll("\\s+", " ");
+        String stripped = stripAccents(s).toLowerCase(Locale.ROOT).trim();
+        return stripped.indexOf(' ') >= 0 || stripped.indexOf('\t') >= 0
+                ? MULTI_SPACE.matcher(stripped).replaceAll(" ") : stripped;
+    }
+
+    static String[] extractWords(String rawLabel) {
+        if (rawLabel == null || rawLabel.isEmpty()) return new String[0];
+        return splitWords(stripAccents(rawLabel), true);
     }
 
     private static String stripAccents(String s) {
+        // fast path for plain ASCII (no Normalizer / regex overhead)
+        boolean ascii = true;
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) > 127) {
+                ascii = false;
+                break;
+            }
+        }
+        if (ascii) return s;
         String nfd = Normalizer.normalize(s, Normalizer.Form.NFD);
         return COMBINING_MARKS.matcher(nfd).replaceAll("");
     }
@@ -150,9 +191,13 @@ public class AppSearch {
         return out.toArray(new String[0]);
     }
 
-    // calls "onChange" with the text, every time it changes, and closes keyboard on Search key
+    // calls "onChange" with short debounce so rapid typing never stalls UI layout
     public static void bind(EditText box, Consumer<String> onChange) {
         if (box == null || onChange == null) return;
+        final Handler h = new Handler(Looper.getMainLooper());
+        final String[] pending = {""};
+        final Runnable fire = () -> onChange.accept(pending[0]);
+
         box.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -164,11 +209,19 @@ public class AppSearch {
 
             @Override
             public void afterTextChanged(Editable s) {
-                onChange.accept(s == null ? "" : s.toString());
+                h.removeCallbacks(fire);
+                pending[0] = s == null ? "" : s.toString();
+                if (pending[0].isEmpty()) {
+                    fire.run();   // clearing the box updates immediately
+                } else {
+                    h.postDelayed(fire, DEBOUNCE_MS);
+                }
             }
         });
         box.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                h.removeCallbacks(fire);
+                fire.run();
                 v.clearFocus();
                 InputMethodManager imm =
                         (InputMethodManager) v.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);

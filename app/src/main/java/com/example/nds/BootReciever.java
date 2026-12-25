@@ -21,5 +21,19 @@ public class BootReciever extends BroadcastReceiver {
             } catch (Exception ignored) {
             }
         }
+
+        // Pre-warm AppList, usage snapshot, and all app icons right after phone restart
+        final PendingResult pr = goAsync();
+        final Context app = ctx.getApplicationContext();
+        Io.run(() -> {
+            try {
+                java.util.List<AppList.Item> items = AppList.refreshNow(app);
+                if (PermissionUtils.hasUsageAccess(app)) UsageRepository.snapshot(app);
+                AppIcons.preloadAll(app, items);
+            } catch (Exception ignored) {
+            } finally {
+                pr.finish();
+            }
+        });
     }
 }

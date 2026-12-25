@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView;
 /** A card or button that can be tapped shrinks a little while it is pressed, and springs back. */
 public class Press {
 
-    private static final float DOWN = 0.97f;
+    private static final float DOWN = 0.965f;
 
     public static void apply(View root) {
         if (!Motion.on(root.getContext())) return;
@@ -22,12 +22,12 @@ public class Press {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         view.animate().scaleX(DOWN).scaleY(DOWN)
-                                .setDuration(90).setInterpolator(Motion.STANDARD).start();
+                                .setDuration(85).setInterpolator(Motion.STANDARD).start();
                         break;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         view.animate().scaleX(1f).scaleY(1f)
-                                .setDuration(240).setInterpolator(Motion.DECEL).start();
+                                .setDuration(300).setInterpolator(Motion.IOS_OPEN).start();
                         break;
                 }
                 return false;   // the tap itself works exactly as before

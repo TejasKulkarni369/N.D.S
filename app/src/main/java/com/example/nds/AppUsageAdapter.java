@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -21,7 +22,7 @@ import java.util.Map;
 public class AppUsageAdapter extends RecyclerView.Adapter<AppUsageAdapter.VH> {
 
     public interface Listener {
-        void onClick(AppUsage u);
+        void onClick(AppUsage u, View sourceView);
     }
 
     private List<AppUsage> items = new ArrayList<>();
@@ -33,8 +34,35 @@ public class AppUsageAdapter extends RecyclerView.Adapter<AppUsageAdapter.VH> {
     }
 
     public void setItems(List<AppUsage> list) {
+        final List<AppUsage> old = items;
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return old.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return list.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldPos, int newPos) {
+                return old.get(oldPos).pkg.equals(list.get(newPos).pkg);
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPos, int newPos) {
+                AppUsage a = old.get(oldPos);
+                AppUsage b = list.get(newPos);
+                return a.usedMin == b.usedMin
+                        && a.limitMin == b.limitMin
+                        && a.name.equals(b.name)
+                        && (a.usedMs / 15000L) == (b.usedMs / 15000L);
+            }
+        });
         items = list;
-        notifyDataSetChanged();
+        diff.dispatchUpdatesTo(this);
     }
 
     static class VH extends RecyclerView.ViewHolder {
@@ -114,7 +142,7 @@ public class AppUsageAdapter extends RecyclerView.Adapter<AppUsageAdapter.VH> {
             h.bar.setProgress(u.limitMin > 0 ? u.usedMs / (u.limitMin * 60000f) : 0f);
         }
 
-        h.itemView.setOnClickListener(v -> listener.onClick(u));
+        h.itemView.setOnClickListener(v -> listener.onClick(u, v));
     }
 
     @Override

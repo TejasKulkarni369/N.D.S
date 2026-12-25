@@ -19,6 +19,7 @@ public class LimitsFragment extends Fragment {
 
     private RecyclerView list;
     private TextView bypassStatus;
+    private LimitAdapter adapter;
 
     @Nullable
     @Override
@@ -28,6 +29,16 @@ public class LimitsFragment extends Fragment {
         list = v.findViewById(R.id.limitList);
         bypassStatus = v.findViewById(R.id.bypassStatus);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
+        adapter = new LimitAdapter(new java.util.ArrayList<>(), (u, delta) -> {
+            Context ctx = getContext();
+            if (ctx == null) return;
+            // the bypass bonus is not part of the saved limit
+            int base = u.limitMin - BypassStore.bonus(ctx, u.pkg);
+            LimitStore.change(ctx, u.pkg, base, delta);
+            refresh();
+        });
+        list.setAdapter(adapter);
+
         v.findViewById(R.id.limitsGoals).setOnClickListener(
                 b -> ((MainActivity) requireActivity()).openGoals());
 
@@ -44,23 +55,23 @@ public class LimitsFragment extends Fragment {
     }
 
     private void refresh() {
-        Context ctx = requireContext();
+        if (!isAdded()) return;
+        Context app = requireContext().getApplicationContext();
+        Io.run(() -> {
+            boolean avail = BypassStore.available(app);
+            String status = avail
+                    ? "Emergency bypass: 1 available today · "
+                    + BypassStore.MINUTES + " min for one app · resets at midnight"
+                    : "Emergency bypass used today for "
+                    + UsageRepository.labelFor(app, BypassStore.pkgToday(app))
+                    + " · resets at midnight";
+            List<AppUsage> usage = UsageRepository.todayUsage(app);
 
-        if (BypassStore.available(ctx)) {
-            bypassStatus.setText("Emergency bypass: 1 available today · "
-                    + BypassStore.MINUTES + " min for one app · resets at midnight");
-        } else {
-            bypassStatus.setText("Emergency bypass used today for "
-                    + UsageRepository.labelFor(ctx, BypassStore.pkgToday(ctx))
-                    + " · resets at midnight");
-        }
-
-        List<AppUsage> usage = UsageRepository.todayUsage(ctx);
-        list.setAdapter(new LimitAdapter(usage, (u, delta) -> {
-            // the bypass bonus is not part of the saved limit
-            int base = u.limitMin - BypassStore.bonus(ctx, u.pkg);
-            LimitStore.change(ctx, u.pkg, base, delta);
-            refresh();
-        }));
+            Io.ui(getActivity(), () -> {
+                if (!isAdded()) return;
+                bypassStatus.setText(status);
+                adapter.setItems(usage);
+            });
+        });
     }
 }

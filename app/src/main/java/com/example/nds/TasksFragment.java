@@ -1,6 +1,8 @@
 package com.example.nds;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,10 +20,11 @@ import java.util.List;
 public class TasksFragment extends Fragment {
 
     private RecyclerView list;
-    private View empty, addMenu, addScrim;
+    private View empty, tasksScroll, addMenu, addScrim, optAddTask, optAddReminder;
     private com.google.android.material.button.MaterialButton addBtn;
     private TaskAdapter adapter;
     private boolean menuOpen = false;
+    private ValueAnimator blurAnim;
 
     @Nullable
     @Override
@@ -87,17 +90,20 @@ public class TasksFragment extends Fragment {
         list.setAdapter(adapter);
 
         // single Add button: toggles two hovering options ("Add a task" / "Add reminder")
+        tasksScroll = v.findViewById(R.id.tasksScroll);
         addBtn = v.findViewById(R.id.addTaskBtn);
         addMenu = v.findViewById(R.id.addMenu);
         addScrim = v.findViewById(R.id.addScrim);
+        optAddTask = v.findViewById(R.id.optAddTask);
+        optAddReminder = v.findViewById(R.id.optAddReminder);
 
         addBtn.setOnClickListener(b -> setMenuOpen(!menuOpen, true));
         addScrim.setOnClickListener(b -> setMenuOpen(false, true));
-        v.findViewById(R.id.optAddTask).setOnClickListener(b -> {
+        optAddTask.setOnClickListener(b -> {
             setMenuOpen(false, false);
             ((MainActivity) requireActivity()).openTaskEditor(0);
         });
-        v.findViewById(R.id.optAddReminder).setOnClickListener(b -> {
+        optAddReminder.setOnClickListener(b -> {
             setMenuOpen(false, false);
             ((MainActivity) requireActivity()).openReminders();
         });
@@ -109,50 +115,148 @@ public class TasksFragment extends Fragment {
         menuOpen = open;
         addBtn.setText(open ? "Close" : "Add");
         addMenu.animate().cancel();
-        addScrim.animate().cancel();
+        if (optAddTask != null) optAddTask.animate().cancel();
+        if (optAddReminder != null) optAddReminder.animate().cancel();
 
-        float rise = 18 * getResources().getDisplayMetrics().density;
-        boolean doAnim = animate && getContext() != null && Motion.on(getContext());
+        Context ctx = getContext();
+        boolean doAnim = animate && ctx != null && Motion.on(ctx);
+
+        // white frosted blur behind the Add options (coordinated with MainActivity.frostVeil)
+        setBackgroundBlur(open, doAnim);
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setChromeBlurred(open, doAnim);
+        }
+        addScrim.setBackgroundColor(0x00000000);
 
         if (open) {
             addScrim.setVisibility(View.VISIBLE);
             addMenu.setVisibility(View.VISIBLE);
             if (doAnim) {
-                addScrim.setAlpha(0f);
-                addScrim.animate().alpha(1f)
-                        .setDuration(Motion.ms(requireContext(), 180)).start();
-                addMenu.setAlpha(0f);
-                addMenu.setTranslationY(rise);
-                addMenu.animate().alpha(1f).translationY(0f)
-                        .setDuration(Motion.ms(requireContext(), 240))
-                        .setInterpolator(Motion.DECEL).start();
+                View[] opts = {optAddReminder, optAddTask};   // bottom option expands first from Add button
+                addBtn.post(() -> {
+                    int[] btnLoc = new int[2];
+                    addBtn.getLocationOnScreen(btnLoc);
+                    float btnCy = btnLoc[1] + addBtn.getHeight() * 0.5f;
+                    for (int i = 0; i < opts.length; i++) {
+                        View o = opts[i];
+                        if (o == null) continue;
+                        int[] oLoc = new int[2];
+                        o.getLocationOnScreen(oLoc);
+                        float dy = btnCy - (oLoc[1] + o.getHeight() * 0.5f);
+                        o.setAlpha(0f);
+                        o.setScaleX(0.45f);
+                        o.setScaleY(0.45f);
+                        o.setTranslationY(dy > 0 ? dy : 28f * getResources().getDisplayMetrics().density);
+                        o.animate()
+                                .alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                                .setStartDelay(i * 55L)
+                                .setDuration(Motion.ms(ctx, 480))
+                                .setInterpolator(Motion.IOS_OPEN)
+                                .start();
+                    }
+                });
             } else {
-                addScrim.setAlpha(1f);
-                addMenu.setAlpha(1f);
-                addMenu.setTranslationY(0f);
+                for (View o : new View[]{optAddReminder, optAddTask}) {
+                    if (o == null) continue;
+                    o.setAlpha(1f);
+                    o.setScaleX(1f);
+                    o.setScaleY(1f);
+                    o.setTranslationY(0f);
+                }
             }
         } else {
             if (doAnim) {
-                addScrim.animate().alpha(0f)
-                        .setDuration(Motion.ms(requireContext(), 160))
-                        .withEndAction(() -> addScrim.setVisibility(View.GONE)).start();
-                addMenu.animate().alpha(0f).translationY(rise)
-                        .setDuration(Motion.ms(requireContext(), 180))
-                        .setInterpolator(Motion.ACCEL)
-                        .withEndAction(() -> addMenu.setVisibility(View.GONE)).start();
+                int[] btnLoc = new int[2];
+                addBtn.getLocationOnScreen(btnLoc);
+                float btnCy = btnLoc[1] + addBtn.getHeight() * 0.5f;
+                View[] opts = {optAddTask, optAddReminder};
+                for (int i = 0; i < opts.length; i++) {
+                    View o = opts[i];
+                    if (o == null) continue;
+                    int[] oLoc = new int[2];
+                    o.getLocationOnScreen(oLoc);
+                    float dy = btnCy - (oLoc[1] + o.getHeight() * 0.5f);
+                    long closeDur = Motion.ms(ctx, 440);
+                    long delay = i * 45L;
+                    o.animate()
+                            .scaleX(0.10f).scaleY(0.10f)
+                            .translationY(dy > 0 ? dy : 36f * getResources().getDisplayMetrics().density)
+                            .setStartDelay(delay)
+                            .setDuration(closeDur)
+                            .setInterpolator(new android.view.animation.PathInterpolator(0.42f, 0.0f, 0.72f, 0.45f))
+                            .withEndAction(i == opts.length - 1 ? () -> {
+                                if (!menuOpen) {
+                                    addScrim.setVisibility(View.GONE);
+                                    addMenu.setVisibility(View.GONE);
+                                }
+                            } : null)
+                            .start();
+                    ValueAnimator fade = ValueAnimator.ofFloat(o.getAlpha(), 0f);
+                    fade.setStartDelay(delay + (long) (closeDur * 0.60f));
+                    fade.setDuration((long) (closeDur * 0.40f));
+                    fade.addUpdateListener(a -> o.setAlpha((float) a.getAnimatedValue()));
+                    fade.start();
+                }
             } else {
-                addScrim.setAlpha(0f);
                 addScrim.setVisibility(View.GONE);
-                addMenu.setAlpha(0f);
                 addMenu.setVisibility(View.GONE);
             }
         }
+    }
+
+    private void setBackgroundBlur(boolean on, boolean animate) {
+        if (blurAnim != null) {
+            blurAnim.cancel();
+            blurAnim = null;
+        }
+        if (tasksScroll == null) return;
+        if (Build.VERSION.SDK_INT < 31) {
+            tasksScroll.setAlpha(on ? 0.35f : 1f);
+            return;
+        }
+        boolean canBlur = getContext() != null && Perf.blur(getContext());
+        if (!canBlur) {
+            tasksScroll.setRenderEffect(null);
+            tasksScroll.setAlpha(on ? 0.35f : 1f);
+            return;
+        }
+        tasksScroll.setAlpha(1f);
+        if (!animate) {
+            tasksScroll.setRenderEffect(on ? MainActivity.whiteBlurEffect(24f) : null);
+            return;
+        }
+        float from = on ? 0f : 24f;
+        float to = on ? 24f : 0f;
+        blurAnim = ValueAnimator.ofFloat(from, to);
+        blurAnim.setDuration(Motion.ms(getContext(), on ? 280 : 200));
+        blurAnim.setInterpolator(on ? Motion.IOS_OPEN : Motion.IOS_CLOSE);
+        blurAnim.addUpdateListener(a -> {
+            float r = (float) a.getAnimatedValue();
+            if (tasksScroll == null) return;
+            tasksScroll.setRenderEffect(r > 0.5f ? MainActivity.whiteBlurEffect(r) : null);
+        });
+        blurAnim.start();
     }
 
     @Override
     public void onPause() {
         super.onPause();
         if (menuOpen) setMenuOpen(false, false);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (blurAnim != null) {
+            blurAnim.cancel();
+            blurAnim = null;
+        }
+        if (tasksScroll != null && Build.VERSION.SDK_INT >= 31) {
+            tasksScroll.setRenderEffect(null);
+        }
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setChromeBlurred(false, false);
+        }
+        super.onDestroyView();
     }
 
 

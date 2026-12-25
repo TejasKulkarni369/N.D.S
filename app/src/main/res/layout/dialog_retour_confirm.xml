@@ -8,17 +8,24 @@
     android:orientation="vertical"
     android:padding="28dp">
 
-    <ImageView
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_warning" />
+    <FrameLayout
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:background="@drawable/bg_settings_btn">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_retour" />
+    </FrameLayout>
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="Tour once again"
+        android:layout_marginTop="16dp"
+        android:text="Replay the tour?"
         android:textColor="@color/text"
         android:textSize="20sp"
         android:textStyle="bold" />
@@ -26,7 +33,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:gravity="center"
         android:text="Want a retour again ?"
         android:textColor="@color/text"
@@ -35,9 +42,9 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:gravity="center"
-        android:text="This will take you back to Home and replay the full walkthrough."
+        android:text="You'll head back to Home and walk through every feature from the start."
         android:textColor="@color/text_dim"
         android:textSize="12sp" />
 
@@ -57,7 +64,7 @@
             android:gravity="center"
             android:paddingTop="14dp"
             android:paddingBottom="14dp"
-            android:text="No"
+            android:text="Not now"
             android:textColor="@color/text"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -72,7 +79,7 @@
             android:gravity="center"
             android:paddingTop="14dp"
             android:paddingBottom="14dp"
-            android:text="Yes"
+            android:text="Yes, start"
             android:textColor="@color/on_orange"
             android:textSize="15sp"
             android:textStyle="bold" />

@@ -57,11 +57,7 @@ public class FocusPickAdapter extends RecyclerView.Adapter<FocusPickAdapter.VH> 
         Context ctx = h.itemView.getContext();
 
         h.name.setText(a.label);
-        try {
-            h.icon.setImageDrawable(ctx.getPackageManager().getApplicationIcon(a.pkg));
-        } catch (PackageManager.NameNotFoundException e) {
-            h.icon.setImageDrawable(null);
-        }
+        AppIcons.bind(h.icon, a.pkg);
         h.box.setChecked(picked.contains(a.pkg));
 
         h.itemView.setOnClickListener(v -> {
@@ -82,8 +78,10 @@ public class FocusPickAdapter extends RecyclerView.Adapter<FocusPickAdapter.VH> 
 
     // the search box: show only the apps whose name contains the text
     public void filter(String query) {
-        items = AppSearch.filter(all, query);
-        notifyDataSetChanged();
+        List<AppList.Item> next = AppSearch.filter(all, query);
+        androidx.recyclerview.widget.DiffUtil.DiffResult diff = AppSearch.diff(items, next);
+        items = next;
+        diff.dispatchUpdatesTo(this);
     }
 
     @Override

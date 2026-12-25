@@ -62,11 +62,7 @@ public class FocusAppAdapter extends RecyclerView.Adapter<FocusAppAdapter.VH> {
         Context ctx = h.itemView.getContext();
 
         h.label.setText(a.label);
-        try {
-            h.icon.setImageDrawable(ctx.getPackageManager().getApplicationIcon(a.pkg));
-        } catch (PackageManager.NameNotFoundException e) {
-            h.icon.setImageDrawable(null);
-        }
+        AppIcons.bind(h.icon, a.pkg);
         h.itemView.setOnClickListener(v -> listener.onClick(a));
     }
 
