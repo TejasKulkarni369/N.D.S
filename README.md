@@ -1,56 +1,108 @@
-**Meaning of Doom Scrolling:**
+<p align="center">
+  <img width="700" alt="N.D.S — Be more Productive" src="images/nds_logo_wordmark_1920x1080.png" />
+</p>
 
-Doom Scrolling means, The compulsive act of continuously scrolling through and consuming negative, upsetting, or depressing news/social media content, even though it causes distress or anxiety.
+<h1 align="center">N.D.S — Quit Doom Scrolling. Reclaim Your Time.</h1>
 
+<p align="center">
+  <strong>Be more Productive.</strong><br />
+  A strict, privacy-first, 100% offline Android app blocker &amp; productivity suite built to break the scroll loop for good.
+</p>
 
+<p align="center">
+  <img alt="100% Free" src="https://img.shields.io/badge/Price-100%25%20Free-FF7A1A?style=for-the-badge" />
+  <img alt="Open Source" src="https://img.shields.io/badge/Open%20Source-Yes-5BE3A0?style=for-the-badge" />
+  <img alt="Offline" src="https://img.shields.io/badge/Internet-Not%20Required-1F1F24?style=for-the-badge" />
+  <img alt="Zero Ads" src="https://img.shields.io/badge/Ads%20%26%20Tracking-Zero-5BE3A0?style=for-the-badge" />
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-FF7A1A?style=for-the-badge" />
+</p>
 
-**N.D.S (No Doom Scrolling):**
+---
 
-We know how doom scrolling consumes our time and it provides us nothing except mindlessness, leading to stress and reduced well-being and anxiety.
+## 🎯 Sound Familiar?
 
-We don't even remember what was the first reel we saw or any other content we've watched, So N.D.S is a project which helps to Quit the Doom scrolling.
+You open Instagram or YouTube *"just for 2 minutes"*—and 45 minutes vanish. You can't even remember the first reel you watched.
 
-&#x20;The features are Listed below:
+Most screen-time apps don't actually stop you. One tap on **"Ignore limit for today"** or **"5 more minutes"** puts you right back in the loop.
 
-1. Selection of apps
-2. Strict Timers, setting up a timer up to 1 hour a day (Maximum is 1 hour, only for Instagram) no opening after the completion of app's Time limit
-3. No reset or removal option for the Limit after the completion
-4. Study Time table for Students with Notification
-5. After the completion of limit NO Excuses like "Ignore the limit for the day" or "Only use for 5, 10, 15 mins" none of this sh*t is present
-6. App History
-7. Scheduling tasks with calendar and timing
-8. Focus Mode with timer and Stop watch
-9. Study Time table for Students with Notification
+**N.D.S removes the excuses so your brain can finally reset.**
 
+---
 
-**Benefits of this app:**
+## ⚡ Why People Switch to N.D.S
 
-1. Saves a lot of time
-2. Controlled Phone Addiction
-3. Our Brain rewires to do the work which we were procrastinating
-4. Helps us to be more Productive
-5. For students, more time to study
+| | Typical App Blockers | **N.D.S** |
+| :--- | :---: | :---: |
+| **"Ignore for today" / "+5 mins" excuse buttons** | Always there | **Gone. Locked until tomorrow.** |
+| **Cheating by changing phone date/time** | Easy to bypass | **Blocked with tamper-proof clock** |
+| **Accounts, logins & paywalls** | Required / Pro tier | **None. 100% Free Forever.** |
+| **Cloud tracking & analytics** | Collects usage data | **100% Offline. Zero data leaves your phone.** |
+| **Banking & UPI apps** | Often complain about Accessibility | **Works safely with Accessibility off** |
 
-**Unlike other apps, this app does not collect user data. It operates entirely offline, requires no internet connection, and keeps your data private and secure.**
+---
 
-**N.D.S is completely FREE for EVERYONE and fully OPEN SOURCE**
+## ✨ Everything Built In — One App, Zero Bloat
 
-**N.D.S requires access to your app usage data to enable its core features. Google Play Protect may restrict installation due to these permissions.**
+### ⏳ Strict App Limits & Smart Warnings
+- **Smart App Categories:** Tag every app as **Productive**, **Distracting**, or **Other** and track your daily balance at a glance on Home.
+- **Strict Daily Timers:** Set daily limits on distracting apps (lower limits apply immediately; raising or loosening limits waits until tomorrow).
+- **50% & 90% Heads-Up Alerts:** Distinct sound and vibration warnings before you run out of time.
+- **Dynamic App Icon:** The N.D.S launcher icon subtly changes as your daily limit fills up—giving you an instant visual cue right on your home screen.
+- **1 Daily Emergency Bypass:** One 15-minute emergency bypass per day (for a single app, behind a confirmation warning) when something truly urgent comes up.
 
-**Steps to turn off Play Protect, Play Store > account settings > Play protect > settings > turn off both options. Now you can install it.**
-   
-Step -1: account settings
+### 🔒 Immersive Focus Mode
+- **Full-Phone Lock-In:** Blocks every app except **Phone**, **Contacts**, and up to **5 essential non-distracting apps** (with full support for fingerprint, face unlock, and system app-lock prompts).
+- **Built-In Timer & Stopwatch:** Switch between a **Stopwatch** and a custom **Timer** (`15m`, `25m`, `45m`, `1h`, or any `HH:MM:SS`) right inside Focus with a completion chime.
+- **Emergency Exits (Your Rules):** Get 3 Emergency Exits per week (resetting every Monday) with full **Exit History**—or flip the iOS-style slider to **disable Emergency Exits** completely.
 
-<img width="720" height="112" alt="step 1" src="https://github.com/user-attachments/assets/b883eb35-4375-4a53-9acf-515ebfe862fb" />
+### 📚 Study Timetable & Auto Lock-In
+- **Weekly Study Plan:** Organize subjects by day and time with chapter checklists you can tick off as you study.
+- **Triple Session Reminders:** Automatic alerts **5 minutes before**, **at start**, and **at session end**.
+- **Study Lock-In:** Turn on **Want to lock in** and your phone enters Focus automatically from start to finish.
 
-Step - 2: Play protect
+### ✅ Tasks, Reminders & Auto-Drafts
+- **Unified `Add` Menu:** One **Add** button lets you create **Tasks** (with due times and interactive checklists) or **Quick & Daily Reminders**.
+- **Auto-Saved Drafts:** Leave a task or study session half-written and N.D.S quietly keeps your draft until you return.
 
-<img width="720" height="1612" alt="step 2" src="https://github.com/user-attachments/assets/2c2f1cb4-89cc-477e-a640-9febb4e48f0a" />
+### 📊 Goals, App Insights & Home Screen Widgets
+- **Daily Screen Time & App Goals:** Set screen-time targets for every weekday and per-app **Opens** or **Screen time** goals (once today's goal is completed, it locks in and cannot be switched until tomorrow).
+- **7-Day History & Notification Counter:** Tap any app to see its 7-day screen time, daily opens, and per-app notification count (counting notifications without ever reading their content).
+- **5 Resizable Home Screen Widgets:** **Screen Time**, **Tasks**, **Schedule**, **Focus Mode**, and **App Screen Time**—all scaling cleanly from 1×1 upward.
+- **Fast Search & Smooth Performance:** Ranked app search (supports prefixes, multi-word queries, and acronyms like `yt` or `wa`), plus **Quality**, **Balanced**, and **Performance** modes tailored to your phone.
+- **Interactive Tour:** Guided walkthrough on first launch, plus **Tour once again** in Settings whenever you want a refresher.
 
-Step - 3: Settings
+---
 
-<img width="720" height="615" alt="step 3" src="https://github.com/user-attachments/assets/d06127d2-6640-4e41-bed1-8b628d05e3c5" />
+## 🔒 Your Privacy Is Non-Negotiable
 
-Step - 4: Turn off both options
+- **No Internet Permission:** N.D.S physically cannot connect to the internet or send anything off your phone.
+- **No Account, No Ads, No Telemetry:** All usage stats, limits, tasks, and schedules stay strictly on your device.
+- **100% Open Source:** Built for everyone, with nothing hidden and nothing behind a paywall.
 
-<img width="720" height="723" alt="step 4" src="https://github.com/user-attachments/assets/18277ca3-32dc-422c-9c4d-199f8c6f575a" />
+---
+
+## 🚀 Try N.D.S in 60 Seconds
+
+### Step 1 — Before Installing (Google Play Protect)
+Google Play Protect may show a warning because **N.D.S** requests **Usage Access** and **Device Admin** (to restrict uninstallation while your limits are active):
+
+1. Open **Google Play Store**
+2. Tap your profile icon to head to **Accounts**
+3. Scroll down and find **Play Protect**
+4. Open **Settings** of Play Protect
+5. **Pause until 12 AM** or **Turn off** Play Protect scanning
+
+*(You can turn Play Protect right back on after installing N.D.S.)*
+
+### Step 2 — Quick Setup
+1. **Install the APK** on Android 10 or newer.
+2. **Grant Usage Access & Display Over Other Apps** so N.D.S can track time and lock distracting apps.
+3. *(Optional)* **Enable Device Admin** to prevent impulsive uninstalls when limits run low.
+4. **Pick your distracting apps** and start your first distraction-free day.
+
+---
+
+<p align="center">
+  <em>"You don't need more willpower—you just need fewer excuses."</em><br />
+  <strong>Download N.D.S and Be more Productive today.</strong>
+</p>
