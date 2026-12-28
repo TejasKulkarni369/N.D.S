@@ -110,11 +110,42 @@ public class HomeFragment extends Fragment {
             dataGroup.setVisibility(View.VISIBLE);
 
             // protection steps: shown above the data, they do not hide it
-            if (!GuardUtils.isAdminActive(ctx)) {
+            android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            boolean batteryIgnored = pm == null || pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+            boolean notifAllowed = android.os.Build.VERSION.SDK_INT < 33
+                    || androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled();
+            if (!notifAllowed) {
+                showPerm("Notifications are off",
+                        "Allow notifications so N.D.S can alert you if Accessibility or protection services turn off.",
+                        "Allow", false,
+                        b -> {
+                            try {
+                                startActivity(new android.content.Intent(
+                                        android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,
+                                                ctx.getPackageName()));
+                            } catch (Exception ignored) {
+                            }
+                        });
+            } else if (!GuardUtils.isAdminActive(ctx)) {
                 showPerm("Protect N.D.S from uninstall",
                         "Make N.D.S a device admin so Android refuses to uninstall it while limits are on.",
                         "Turn on", false,
                         b -> startActivityForResult(GuardUtils.adminIntent(ctx), 1));
+            } else if (!batteryIgnored) {
+                showPerm("Allow unrestricted battery",
+                        "Your phone's battery/security cleaner can stop N.D.S. Set Battery to \"No restrictions\" (and enable Autostart on Xiaomi/HyperOS).",
+                        "Open settings", false,
+                        b -> {
+                            try {
+                                startActivity(new android.content.Intent(
+                                        android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                            } catch (Exception e) {
+                                startActivity(new android.content.Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.parse("package:" + ctx.getPackageName())));
+                            }
+                        });
             } else {
                 permCard.setVisibility(View.GONE);
             }

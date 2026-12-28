@@ -87,6 +87,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
+        <receiver android:name=".WatchdogDismissReceiver" android:exported="false"/>
         <!--  ===== Home screen widgets =====  -->
         <receiver android:name=".ScreenTimeWidget" android:exported="false" android:icon="@drawable/ic_widget_screen_time" android:label="N.D.S · Screen time">
             <intent-filter>

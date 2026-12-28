@@ -14,6 +14,8 @@ public class BootReciever extends BroadcastReceiver {
         TaskScheduler.rescheduleAll(ctx);
         StudyScheduler.rescheduleAll(ctx);
         ReminderScheduler.rescheduleAll(ctx);
+        ServiceWatchdog.schedule(ctx);
+        ServiceWatchdog.checkAndNotify(ctx);
 
         if (PermissionUtils.hasUsageAccess(ctx) && PermissionUtils.hasOverlayAccess(ctx)) {
             try {

@@ -45,7 +45,7 @@ public class MainActivity extends AppCompatActivity {
     private GestureDetector swipe;
     private TourView tour;   // the first-run tour (null when it is not showing)
     private boolean inFocusSetup = false;
-    private boolean a11yPromptShown = false;
+    private androidx.appcompat.app.AlertDialog a11yDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -211,6 +211,10 @@ public class MainActivity extends AppCompatActivity {
             ActivityCompat.requestPermissions(
                     this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+        ServiceWatchdog.schedule(this);
+        if (savedInstanceState == null && getIntent().getBooleanExtra("openSettings", false)) {
+            navBar.post(this::openSettings);
+        }
 
         // the Focus widget opens the "Are you sure?" card
         if (savedInstanceState == null && getIntent().getBooleanExtra("focus", false)
@@ -226,8 +230,37 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 1 && Build.VERSION.SDK_INT >= 33) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (!granted) {
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Notifications denied")
+                        .setMessage("Without notification permission, N.D.S cannot alert you "
+                                + "if Accessibility or other required services turn off.")
+                        .setPositiveButton("Open Settings", (d, w) -> {
+                            try {
+                                Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                                startActivity(i);
+                            } catch (Exception ignored) {
+                            }
+                        })
+                        .setNegativeButton("Not now", null)
+                        .show();
+            } else {
+                ServiceWatchdog.checkAndNotify(this);
+            }
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        ServiceWatchdog.checkAndNotify(this);
 
         // the Settings gear is locked during Focus
         View gear = findViewById(R.id.settingsBtn);
@@ -246,20 +279,40 @@ public class MainActivity extends AppCompatActivity {
         }
         if (GuardUtils.isAccessibilityOn(this)) {
             PackageReplacedReceiver.setWanted(this, true);
-        } else if (PackageReplacedReceiver.isWanted(this) && !a11yPromptShown && !inFocus) {
-            a11yPromptShown = true;
-            new androidx.appcompat.app.AlertDialog.Builder(this)
+            if (a11yDialog != null && a11yDialog.isShowing()) {
+                a11yDialog.dismiss();
+            }
+        } else if (PackageReplacedReceiver.isWanted(this) && !inFocus
+                && (a11yDialog == null || !a11yDialog.isShowing())) {
+            a11yDialog = new androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle("Turn Accessibility back on")
-                    .setMessage("Android or your device turned N.D.S Accessibility off after an update. "
-                            + "It is needed to keep app protection active and count Reels and Shorts.")
+                    .setMessage("N.D.S Accessibility is currently off (for example after a Force Stop, "
+                            + "phone task cleaner, or update).\n\n"
+                            + "It is needed to keep app protection active and count Reels and Shorts. "
+                            + "Your other app settings are saved.\n\n"
+                            + "Tip: On Xiaomi/MIUI/HyperOS, tap Battery settings to set Battery "
+                            + "to \"No restrictions\" and enable Autostart.")
                     .setPositiveButton("Open Settings", (d, w) -> {
                         try {
                             startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
                         } catch (Exception ignored) {
                         }
                     })
+                    .setNeutralButton("Battery settings", (d, w) -> openBatterySettings())
                     .setNegativeButton("Not now", null)
                     .show();
+        }
+    }
+
+    private void openBatterySettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -270,6 +323,9 @@ public class MainActivity extends AppCompatActivity {
         setIntent(intent);
         int tab = intent.getIntExtra("tab", 0);
         if (tab >= 0 && tab < TAB_COUNT) select(tab);
+        if (intent.getBooleanExtra("openSettings", false)) {
+            navBar.post(this::openSettings);
+        }
         if (intent.getBooleanExtra("focus", false) && IntentGuard.valid(this, intent)) {
             navBar.post(this::askFocus);
         }
