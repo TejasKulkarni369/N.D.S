@@ -17,6 +17,31 @@ public class FocusStore {
 
     // bumped on every start/exit so BlockService refreshes its allowed set immediately
     private static volatile long version = 0;
+    private static volatile long lastAlarmAt = 0;
+
+    public static void playCompletionAlarm(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - lastAlarmAt < 5_000L) return;
+        lastAlarmAt = now;
+        try {
+            android.media.MediaPlayer mp = new android.media.MediaPlayer();
+            mp.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            android.net.Uri uri = android.net.Uri.parse(
+                    "android.resource://" + c.getPackageName() + "/" + R.raw.reminder);
+            mp.setDataSource(c.getApplicationContext(), uri);
+            mp.setOnCompletionListener(android.media.MediaPlayer::release);
+            mp.setOnErrorListener((m, what, extra) -> {
+                m.release();
+                return true;
+            });
+            mp.prepare();
+            mp.start();
+        } catch (Exception ignored) {
+        }
+    }
 
     public static long version() {
         return version;

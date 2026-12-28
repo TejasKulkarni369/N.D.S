@@ -89,21 +89,33 @@ public class SettingsFragment extends Fragment {
                 b -> ((MainActivity) requireActivity()).closeEditor());
 
         // run the whole tour again (with confirmation card)
-        v.findViewById(R.id.settingsTour).setOnClickListener(this::askRetour);
+        v.findViewById(R.id.settingsTour).setOnClickListener(src -> askRetour(src, false));
+        // tour only the updated features of this version
+        v.findViewById(R.id.settingsUpdates).setOnClickListener(src -> askRetour(src, true));
         return v;
     }
 
-    private void askRetour(View source) {
+    private void askRetour(View source, boolean updatesOnly) {
         if (!isAdded() || getActivity() == null
                 || getActivity().isFinishing() || getActivity().isDestroyed()) return;
 
         CardDialog d = new CardDialog(requireContext(), R.style.NdsDialog);
         d.setContentView(R.layout.dialog_retour_confirm);
+        if (updatesOnly) {
+            ((TextView) d.findViewById(R.id.retourTitle)).setText("Updates tour?");
+            ((TextView) d.findViewById(R.id.retourMsg)).setText("Want to see what's new?");
+            ((TextView) d.findViewById(R.id.retourSub)).setText(
+                    "You'll head back to Home and tour the updated features of this version.");
+        }
         d.findViewById(R.id.retourNo).setOnClickListener(v -> d.dismiss());
         d.findViewById(R.id.retourYes).setOnClickListener(v -> {
             d.dismiss();
             if (isAdded() && getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).replayTour();
+                if (updatesOnly) {
+                    ((MainActivity) getActivity()).replayUpdatesTour();
+                } else {
+                    ((MainActivity) getActivity()).replayTour();
+                }
             }
         });
 

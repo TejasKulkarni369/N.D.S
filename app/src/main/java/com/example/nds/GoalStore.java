@@ -46,6 +46,15 @@ public class GoalStore {
 
     // ---------- screen time, per weekday (0 = Monday ... 6 = Sunday) ----------
 
+    public static boolean useHomeLimit(Context c) {
+        Object o = all(c).get("use_home_limit");
+        return !(o instanceof Boolean) || (Boolean) o;
+    }
+
+    public static void setUseHomeLimit(Context c, boolean useHome) {
+        apply(sp(c).edit().putBoolean("use_home_limit", useHome));
+    }
+
     public static int screenMin(Context c, int day) {
         return intOf(c, "screen_" + day, 0);
     }
@@ -64,6 +73,9 @@ public class GoalStore {
 
     // today's goal in minutes (0 = none)
     public static int screenTodayMin(Context c) {
+        if (useHomeLimit(c)) {
+            return UsageRepository.homeLimitTotalMin(c);
+        }
         return screenMin(c, StudyScheduler.todayIndex());
     }
 
@@ -144,5 +156,13 @@ public class GoalStore {
         if (n == 0) e.remove("opens_" + pkg);
         else e.putInt("opens_" + pkg, n);
         apply(e);
+    }
+
+    public static void removeApp(Context c, String pkg) {
+        apply(sp(c).edit()
+                .remove("opens_" + pkg)
+                .remove("apptime_" + pkg)
+                .remove("apptype_" + pkg)
+                .remove("lock_" + pkg));
     }
 }

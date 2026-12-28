@@ -4,9 +4,14 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,16 +20,28 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 public class TasksFragment extends Fragment {
 
     private RecyclerView list;
-    private View empty, tasksScroll, addMenu, addScrim, optAddTask, optAddReminder;
+    private LinearLayout remList;
+    private View empty, remEmpty, tasksScroll, addMenu, addScrim, optAddTask, optAddReminder;
     private com.google.android.material.button.MaterialButton addBtn;
     private TaskAdapter adapter;
     private boolean menuOpen = false;
     private ValueAnimator blurAnim;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable refresher = new Runnable() {
+        @Override
+        public void run() {
+            if (!isAdded()) return;
+            refreshReminders();
+            handler.postDelayed(this, 20_000);
+        }
+    };
 
     @Nullable
     @Override
@@ -33,6 +50,8 @@ public class TasksFragment extends Fragment {
         View v = inflater.inflate(R.layout.fragment_tasks, container, false);
         list = v.findViewById(R.id.taskList);
         empty = v.findViewById(R.id.taskEmpty);
+        remList = v.findViewById(R.id.remList);
+        remEmpty = v.findViewById(R.id.remEmpty);
 
         adapter = new TaskAdapter(new TaskAdapter.Listener() {
             @Override
@@ -241,6 +260,7 @@ public class TasksFragment extends Fragment {
     @Override
     public void onPause() {
         super.onPause();
+        handler.removeCallbacks(refresher);
         if (menuOpen) setMenuOpen(false, false);
     }
 
@@ -264,11 +284,59 @@ public class TasksFragment extends Fragment {
     public void onResume() {
         super.onResume();
         refresh();
+        handler.postDelayed(refresher, 20_000);
     }
 
     private void refresh() {
+        refreshReminders();
         List<Task> tasks = TaskStore.load(requireContext());
         adapter.setItems(tasks);
         empty.setVisibility(tasks.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void refreshReminders() {
+        if (!isAdded() || remList == null) return;
+        Context ctx = requireContext();
+        LayoutInflater inf = LayoutInflater.from(ctx);
+        remList.removeAllViews();
+
+        List<Reminder> reminders = ReminderStore.all(ctx);
+        remEmpty.setVisibility(reminders.isEmpty() ? View.VISIBLE : View.GONE);
+        long now = System.currentTimeMillis();
+
+        for (Reminder r : reminders) {
+            View row = inf.inflate(R.layout.item_reminder, remList, false);
+            TextView title = row.findViewById(R.id.remTitle);
+            TextView sub = row.findViewById(R.id.remSub);
+            IosSwitchView toggle = row.findViewById(R.id.remToggle);
+
+            if (r.type == Reminder.SHORT) {
+                title.setText(r.text.isEmpty() ? "Reminder" : r.text);
+                sub.setText("In " + ReminderTime.until(r.at, now) + "  ·  "
+                        + DateFormat.getTimeFormat(ctx).format(new Date(r.at)));
+                toggle.setVisibility(View.GONE);
+            } else {
+                title.setText(r.text.isEmpty() ? "Daily reminder" : r.text);
+                sub.setText("Every day  ·  "
+                        + StudyScheduler.timeText(r.hour * 60 + r.minute));
+                toggle.setVisibility(View.VISIBLE);
+                toggle.setCheckedSilent(r.enabled, false);
+                final Reminder[] cur = {r};
+                toggle.setOnCheckedChangeListener((view, isChecked) -> {
+                    Reminder changed = cur[0].withEnabled(isChecked);
+                    cur[0] = changed;
+                    ReminderStore.upsert(ctx, changed);
+                    ReminderScheduler.schedule(ctx, changed);
+                });
+            }
+
+            row.setOnClickListener(x -> ((MainActivity) requireActivity()).openReminders());
+            row.findViewById(R.id.remDelete).setOnClickListener(x -> {
+                ReminderScheduler.cancel(ctx, r.id);
+                ReminderStore.delete(ctx, r.id);
+                refreshReminders();
+            });
+            remList.addView(row);
+        }
     }
 }

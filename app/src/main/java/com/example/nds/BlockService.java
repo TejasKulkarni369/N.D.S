@@ -232,7 +232,10 @@ public class BlockService extends Service {
                 StopwatchStore.reset(this);   // the next Focus starts with a fresh stopwatch
                 // after an Emergency Exit the person already got a message
                 if (!FocusStore.consumeExitFlag(this)) {
-                    ui.post(() -> Toast.makeText(this, "Focus complete", Toast.LENGTH_LONG).show());
+                    ui.post(() -> {
+                        FocusStore.playCompletionAlarm(this);
+                        Toast.makeText(this, "Focus complete", Toast.LENGTH_LONG).show();
+                    });
                 }
             }
             if (!focusAllowed.isEmpty()) focusAllowed = new HashSet<>();
@@ -333,13 +336,8 @@ public class BlockService extends Service {
         }
     }
 
-    private static boolean isSensitive(String cls) {
-        if (cls == null) return false;
-        String c = cls.toLowerCase(java.util.Locale.ROOT);
-        for (String k : SENSITIVE) {
-            if (c.contains(k)) return true;
-        }
-        return false;
+    private boolean isSensitive(String cls) {
+        return Perms.shouldBlockSettingsClass(this, cls);
     }
 
     private void blockSensitiveScreen() {

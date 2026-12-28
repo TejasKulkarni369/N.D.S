@@ -142,29 +142,42 @@ public class UsageRepository {
 
         if (type == UsageEvents.Event.MOVE_TO_FOREGROUND) {
             if (pkg == null) return;
-            trkCurClass = e.getClassName();   // moving inside one app changes the screen too
-            if (pkg.equals(trkCur)) return;
+            String cls = e.getClassName();
+            if (pkg.equals(trkCur)) {
+                trkCurClass = cls;   // moving between screens inside the same app
+                return;
+            }
             trkClose(trkCur, trkCurStart, t);
-            // moving between screens inside one app is not a new "open"
+            // Only skip counting if the exact same app briefly paused and resumed without
+            // another app or Home appearing in between (e.g. a system dialog/ad overlay)
             boolean quickReturn = pkg.equals(trkPausedPkg) && t - trkPausedAt < 1500;
             if (!quickReturn && counts(pkg)) {
                 Integer n = trkOpens.get(pkg);
                 trkOpens.put(pkg, n == null ? 1 : n + 1);
             }
+            // Entering a different package (including Home) ends any quick-return window
+            trkPausedPkg = null;
+            trkPausedAt = 0;
             trkCur = pkg;
+            trkCurClass = cls;
             trkCurStart = t;
         } else if (type == UsageEvents.Event.MOVE_TO_BACKGROUND) {
             if (pkg == null) return;
-            if (pkg.equals(trkCur)) {
+            String cls = e.getClassName();
+            // Ignore background event from an older Activity inside the same app
+            if (pkg.equals(trkCur)
+                    && (cls == null || trkCurClass == null || cls.equals(trkCurClass))) {
                 trkClose(trkCur, trkCurStart, t);
                 trkCur = null;
+                trkCurClass = null;
+                trkPausedPkg = pkg;
+                trkPausedAt = t;
             }
-            trkPausedPkg = pkg;
-            trkPausedAt = t;
         } else if (type == UsageEvents.Event.SCREEN_NON_INTERACTIVE
                 || type == UsageEvents.Event.DEVICE_SHUTDOWN) {
             trkClose(trkCur, trkCurStart, t);
             trkCur = null;
+            trkCurClass = null;
         }
     }
 
@@ -339,6 +352,16 @@ public class UsageRepository {
         return usageList(ctx, snapshot(ctx));
     }
 
+    /** Total daily limit (in minutes) across all installed Distracting apps, matching Home. */
+    public static int homeLimitTotalMin(Context ctx) {
+        int total = 0;
+        for (String pkg : CategoryStore.distractingPackages(ctx)) {
+            if (ctx.getPackageManager().getLaunchIntentForPackage(pkg) == null) continue;
+            total += LimitStore.getLimit(ctx, pkg, defaultLimit(pkg)) + BypassStore.bonus(ctx, pkg);
+        }
+        return total;
+    }
+
     // apps whose limit is used up today
     public static Set<String> lockedPackages(Context ctx) {
         Set<String> out = new HashSet<>();
@@ -397,6 +420,7 @@ public class UsageRepository {
 
         UsageEvents.Event e = new UsageEvents.Event();
         String cur = null;
+        String curClass = null;
         long curStart = 0;
         String lastPausedPkg = null;
         long lastPausedAt = 0;
@@ -409,26 +433,36 @@ public class UsageRepository {
             if (type == UsageEvents.Event.MOVE_TO_FOREGROUND) {
                 String pkg = e.getPackageName();
                 if (pkg == null) continue;
-                if (!pkg.equals(cur)) {
-                    addSession(out, bounds, target, cur, curStart, t);
-                    boolean quickReturn = pkg.equals(lastPausedPkg) && t - lastPausedAt < 1500;
-                    if (!quickReturn && pkg.equals(target)) countOpen(out, bounds, t);
-                    cur = pkg;
-                    curStart = t;
+                String cls = e.getClassName();
+                if (pkg.equals(cur)) {
+                    curClass = cls;
+                    continue;
                 }
+                addSession(out, bounds, target, cur, curStart, t);
+                boolean quickReturn = pkg.equals(lastPausedPkg) && t - lastPausedAt < 1500;
+                if (!quickReturn && pkg.equals(target)) countOpen(out, bounds, t);
+                lastPausedPkg = null;
+                lastPausedAt = 0;
+                cur = pkg;
+                curClass = cls;
+                curStart = t;
             } else if (type == UsageEvents.Event.MOVE_TO_BACKGROUND) {
                 String pkg = e.getPackageName();
                 if (pkg == null) continue;
-                if (pkg.equals(cur)) {
+                String cls = e.getClassName();
+                if (pkg.equals(cur)
+                        && (cls == null || curClass == null || cls.equals(curClass))) {
                     addSession(out, bounds, target, cur, curStart, t);
                     cur = null;
+                    curClass = null;
+                    lastPausedPkg = pkg;
+                    lastPausedAt = t;
                 }
-                lastPausedPkg = pkg;
-                lastPausedAt = t;
             } else if (type == UsageEvents.Event.SCREEN_NON_INTERACTIVE
                     || type == UsageEvents.Event.DEVICE_SHUTDOWN) {
                 addSession(out, bounds, target, cur, curStart, t);
                 cur = null;
+                curClass = null;
             }
         }
         addSession(out, bounds, target, cur, curStart, now);   // still on screen

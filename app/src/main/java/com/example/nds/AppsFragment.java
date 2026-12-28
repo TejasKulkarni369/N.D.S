@@ -6,6 +6,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import android.widget.LinearLayout;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -21,6 +23,7 @@ public class AppsFragment extends Fragment {
     private RecyclerView list;
     private CategoryAdapter adapter;
     private String query = "";          // what is typed in the search box
+    private int category = AppFilter.ALL;
 
     @Nullable
     @Override
@@ -36,10 +39,15 @@ public class AppsFragment extends Fragment {
 
         v.findViewById(R.id.appsBack).setOnClickListener(
                 b -> ((MainActivity) requireActivity()).closeEditor());
-        // search: only the apps whose name contains the text are listed
+        // search + category filter
         AppSearch.bind(v.findViewById(R.id.appsSearch), q -> {
             query = q;
-            if (adapter != null) adapter.filter(q);
+            if (adapter != null) adapter.filter(requireContext(), category, q);
+        });
+        LinearLayout chips = v.findViewById(R.id.appsFilterChips);
+        AppFilter.bindChips(requireContext(), chips, cat -> {
+            category = cat;
+            if (adapter != null) adapter.filter(requireContext(), category, query);
         });
 
         return v;
@@ -59,7 +67,7 @@ public class AppsFragment extends Fragment {
                 if (!isAdded()) return;
                 adapter = new CategoryAdapter(apps, locked);
                 list.setAdapter(adapter);
-                adapter.filter(query);   // the box may have been used while the apps loaded
+                adapter.filter(requireContext(), category, query);   // apply search/category if changed while loading
             });
         });
     }

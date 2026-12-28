@@ -44,6 +44,8 @@ public class MainActivity extends AppCompatActivity {
     private final TextView[] tabs = new TextView[TAB_COUNT];
     private GestureDetector swipe;
     private TourView tour;   // the first-run tour (null when it is not showing)
+    private boolean inFocusSetup = false;
+    private boolean a11yPromptShown = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,11 +102,16 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             current = savedInstanceState.getInt("tab", 0);
         } else {
-            // Warm heavy caches in background immediately so Home/Limits/Apps/Focus open instantly
+            // Warm only what Home needs immediately; other icons load on demand from L2 disk cache
             final android.content.Context app = getApplicationContext();
             Io.run(() -> {
-                if (PermissionUtils.hasUsageAccess(app)) UsageRepository.snapshot(app);
-                AppIcons.preloadAll(app, AppList.load(app));
+                if (PermissionUtils.hasUsageAccess(app)) {
+                    UsageRepository.Snapshot snap = UsageRepository.snapshot(app);
+                    UsageRepository.usageList(app, snap);
+                    UsageRepository.categoryMillis(app, snap);
+                }
+                AppList.load(app);
+                AppIcons.preloadPackages(app, CategoryStore.distractingPackages(app));
             });
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.fragmentContainer, new HomeFragment())
@@ -114,7 +121,7 @@ public class MainActivity extends AppCompatActivity {
                 showIntro();
             } else {
                 // Balanced / Performance: no intro, the app is simply there
-                navBar.postDelayed(this::maybeStartTour, 300);
+                navBar.postDelayed(this::maybeStartTour, 600);
             }
         }
         updateNavColors();
@@ -144,6 +151,10 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < TAB_COUNT; i++) {
             final int idx = i;
             tabs[i].setOnClickListener(v -> select(idx));
+        }
+        getSupportFragmentManager().addOnBackStackChangedListener(this::updateFocusNavState);
+        if (savedInstanceState != null) {
+            navBar.post(this::updateFocusNavState);
         }
 
         // the round Focus button: a plain click only, swipes never reach it
@@ -232,6 +243,23 @@ public class MainActivity extends AppCompatActivity {
 
         if (PermissionUtils.hasUsageAccess(this) && PermissionUtils.hasOverlayAccess(this)) {
             ContextCompat.startForegroundService(this, new Intent(this, BlockService.class));
+        }
+        if (GuardUtils.isAccessibilityOn(this)) {
+            PackageReplacedReceiver.setWanted(this, true);
+        } else if (PackageReplacedReceiver.isWanted(this) && !a11yPromptShown && !inFocus) {
+            a11yPromptShown = true;
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Turn Accessibility back on")
+                    .setMessage("Android or your device turned N.D.S Accessibility off after an update. "
+                            + "It is needed to keep app protection active and count Reels and Shorts.")
+                    .setPositiveButton("Open Settings", (d, w) -> {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                        } catch (Exception ignored) {
+                        }
+                    })
+                    .setNegativeButton("Not now", null)
+                    .show();
         }
     }
 
@@ -358,9 +386,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (TourStore.isDone(this)) return;
+        startTourSteps(TourView.stepsFor(this));
+    }
 
+    private void startTourSteps(java.util.List<TourView.Step> steps) {
+        if (isFinishing() || isDestroyed() || tour != null) return;
         ViewGroup main = findViewById(R.id.main);
-        tour = new TourView(this, TourView.stepsFor(this), () -> {
+        tour = new TourView(this, steps, () -> {
             tour = null;
             TourStore.markDone(this);
         });
@@ -426,23 +458,23 @@ public class MainActivity extends AppCompatActivity {
         View glow = main.getChildAt(0);
         View container = findViewById(R.id.fragmentContainer);
 
-        glow.animate().alpha(1f).setDuration(420).start();
+        glow.animate().alpha(1f).setDuration(900).start();
         container.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(40)
-                .setDuration(340)
+                .setStartDelay(100)
+                .setDuration(650)
                 .setInterpolator(new DecelerateInterpolator(2f))
                 .start();
         navBar.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(90)
-                .setDuration(340)
+                .setStartDelay(220)
+                .setDuration(650)
                 .setInterpolator(new DecelerateInterpolator(2f))
                 .start();
 
-        navBar.postDelayed(this::maybeStartTour, 650);
+        navBar.postDelayed(this::maybeStartTour, 1400);
     }
 
     private Fragment fragmentFor(int tab) {
@@ -546,14 +578,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // closes the open page (task, Focus setup, used-today, study, apps, Settings)
-    // Settings > "Tour once again": leave Settings, go Home and run the whole tour
+    // Settings > "Tour once again": leave Settings, go Home and run the full tour (all features + updates)
     public void replayTour() {
         if (tour != null || FocusStore.isActive(this)) return;
-        TourStore.reset(this);                          // the full tour, from the welcome card
         getSupportFragmentManager().popBackStack(null,
                 FragmentManager.POP_BACK_STACK_INCLUSIVE);   // close Settings and every page under it
         select(0);                                      // the tour points at things on Home
-        navBar.postDelayed(this::maybeStartTour, 450);
+        navBar.postDelayed(() -> startTourSteps(TourView.fullTourSteps()), 450);
+    }
+
+    // Settings > "Updates": leave Settings, go Home and tour only the updated features of this version
+    public void replayUpdatesTour() {
+        if (tour != null || FocusStore.isActive(this)) return;
+        getSupportFragmentManager().popBackStack(null,
+                FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        select(0);
+        navBar.postDelayed(() -> startTourSteps(TourView.updatesTourSteps(this)), 450);
     }
 
     public void closeEditor() {
@@ -621,9 +661,29 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void updateFocusNavState() {
+        if (navPill == null) return;
+        boolean nowFocusSetup = getSupportFragmentManager()
+                .findFragmentById(R.id.fragmentContainer) instanceof FocusSetupFragment;
+        if (nowFocusSetup == inFocusSetup) return;
+        inFocusSetup = nowFocusSetup;
+        float targetAlpha = inFocusSetup ? 0f : 1f;
+        if (Perf.pageAnim(this)) {
+            navPill.animate().cancel();
+            navPill.animate()
+                    .alpha(targetAlpha)
+                    .setDuration(Motion.ms(this, 220))
+                    .setInterpolator(Motion.STANDARD)
+                    .start();
+        } else {
+            navPill.setAlpha(targetAlpha);
+        }
+        updateNavColors();
+    }
+
     private void updateNavColors() {
         for (int i = 0; i < TAB_COUNT; i++) {
-            int to = getColor(i == current ? R.color.on_orange : R.color.text_dim);
+            int to = getColor(!inFocusSetup && i == current ? R.color.on_orange : R.color.text_dim);
             if (!Motion.on(this) || tabs[i].getCurrentTextColor() == to) {
                 tabs[i].setTextColor(to);
             } else {   // the colour fades together with the pill
@@ -640,5 +700,13 @@ public class MainActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("tab", current);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            AppIcons.clearMemory();
+        }
     }
 }

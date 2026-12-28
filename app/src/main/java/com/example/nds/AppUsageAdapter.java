@@ -35,6 +35,20 @@ public class AppUsageAdapter extends RecyclerView.Adapter<AppUsageAdapter.VH> {
 
     public void setItems(List<AppUsage> list) {
         final List<AppUsage> old = items;
+        if (old.size() == list.size()) {
+            boolean same = true;
+            for (int i = 0; i < old.size(); i++) {
+                AppUsage a = old.get(i);
+                AppUsage b = list.get(i);
+                if (!a.pkg.equals(b.pkg) || a.usedMin != b.usedMin
+                        || a.limitMin != b.limitMin || !a.name.equals(b.name)
+                        || (a.usedMs / 15000L) != (b.usedMs / 15000L)) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) return;   // nothing changed: skip DiffUtil allocation on main thread
+        }
         DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override
             public int getOldListSize() {

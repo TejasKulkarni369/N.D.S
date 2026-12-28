@@ -20,7 +20,7 @@ import androidx.core.content.res.ResourcesCompat;
 
 public class IntroView extends View {
 
-    private static final long DURATION = 750;
+    private static final long DURATION = 1700;
 
     private float t = 0f;   // timeline 0..1
     private final float d;
@@ -207,7 +207,7 @@ public class IntroView extends View {
                 .alpha(0f)
                 .scaleX(1.12f)
                 .scaleY(1.12f)
-                .setDuration(Motion.ms(getContext(), 260))
+                .setDuration(Motion.ms(getContext(), 460))
                 .setInterpolator(Motion.DECEL)
                 .withEndAction(() -> {
                     ViewGroup p = (ViewGroup) getParent();

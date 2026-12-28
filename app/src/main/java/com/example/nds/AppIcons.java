@@ -12,17 +12,28 @@ import android.widget.ImageView;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.Collection;
 import java.util.List;
 
 /**
  * Two-tier app icon cache:
- * - L1: In-memory LruCache of compact 48dp Bitmaps (0ms read, low RAM)
- * - L2: Disk WebP/PNG files in noBackupFilesDir (~0.5ms read after reboot, skips slow adaptive-icon XML decode)
+ * - L1: Byte-capped in-memory LruCache (4 MB max) of compact rasterized Bitmaps
+ * - L2: Disk WebP/PNG files in noBackupFilesDir (~0.5ms read, skips adaptive-icon XML decode)
  */
 public class AppIcons {
 
-    private static final LruCache<String, Bitmap> CACHE = new LruCache<>(250);
+    private static final int MAX_CACHE_BYTES = 4 * 1024 * 1024;
+    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value == null ? 0 : value.getAllocationByteCount();
+        }
+    };
     private static volatile File cacheDir = null;
+
+    public static void clearMemory() {
+        CACHE.evictAll();
+    }
 
     public static int count() {
         return CACHE.size();
@@ -64,10 +75,10 @@ public class AppIcons {
             }
         }
 
-        // L3 fallback: decode from PackageManager once, rasterize to 48dp, and persist to L2 disk
+        // L3 fallback: decode from PackageManager once, rasterize compactly (<=112px), persist to L2 disk
         try {
             Drawable d = c.getPackageManager().getApplicationIcon(pkg);
-            int size = Math.max(48, Math.round(48 * c.getResources().getDisplayMetrics().density));
+            int size = Math.min(112, Math.max(48, Math.round(44 * c.getResources().getDisplayMetrics().density)));
             Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bmp);
             d.setBounds(0, 0, size, size);
@@ -109,6 +120,14 @@ public class AppIcons {
                 }
             });
         });
+    }
+
+    /** Pre-warms only the specified packages (e.g. visible Home apps) instead of all installed apps. */
+    public static void preloadPackages(Context c, Collection<String> pkgs) {
+        if (pkgs == null || pkgs.isEmpty()) return;
+        for (String pkg : pkgs) {
+            if (pkg != null && CACHE.get(pkg) == null) getBitmap(c, pkg);
+        }
     }
 
     /** Pre-warms L1 & L2 icon caches on a background thread for all listed apps. */

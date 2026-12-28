@@ -28,7 +28,11 @@ public class BlurHelper {
         if (!Perf.blur(dialog.getContext())) return;        // Performance: no blur at all
 
         if (Build.VERSION.SDK_INT >= 31) {
-            Runnable cleanup = () -> root.setRenderEffect(null);
+            Runnable cleanup = () -> {
+                root.setRenderEffect(null);
+                root.setScaleX(1f);
+                root.setScaleY(1f);
+            };
             if (dialog instanceof CardDialog) {
                 // CardDialog animates the blur radius smoothly 0 -> 26 -> 0
                 ((CardDialog) dialog).setAnimatesBlur(true);

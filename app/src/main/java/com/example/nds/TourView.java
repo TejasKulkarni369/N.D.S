@@ -299,10 +299,46 @@ public class TourView extends FrameLayout {
             out.add(s);
         }
 
-        if (update) {
-            out.add(new Step(0, false, "That's everything new",
-                    "Be in your limits!"));
+        out.add(update
+                ? new Step(0, false, "That's everything new",
+                        "Be more Productive!")
+                : new Step(0, false, "You're all set",
+                        "Be more Productive!"));
+        return out;
+    }
+
+    /** Retour: every feature of N.D.S (base features, previous updates, and current updates). */
+    public static List<Step> fullTourSteps() {
+        List<Step> out = new ArrayList<>();
+        out.add(new Step(0, false, "Welcome to N.D.S",
+                "Block your Distractions. This tour walks through every feature of N.D.S, "
+                        + "including all updates. Tap Next."));
+        for (Step s : allSteps()) {
+            if (s.updateOnly) continue;
+            out.add(s);
         }
+        out.add(new Step(0, false, "You're all set",
+                "Be more Productive!"));
+        return out;
+    }
+
+    /** Updates tour: only the new and updated features of the current version. */
+    public static List<Step> updatesTourSteps(Context c) {
+        String ver = "";
+        try {
+            ver = " v" + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        List<Step> out = new ArrayList<>();
+        out.add(new Step(0, false, "What's new in N.D.S" + ver,
+                "Here are the new and updated features in this version. Tap Next."));
+        for (Step s : allSteps()) {
+            if (s.since == TourStore.CURRENT) {
+                out.add(s);
+            }
+        }
+        out.add(new Step(0, false, "That's everything new",
+                "Be more Productive!"));
         return out;
     }
 
@@ -375,9 +411,6 @@ public class TourView extends FrameLayout {
                 "Swipe left or right anywhere to change pages. The N.D.S icon on your home "
                         + "screen changes as your limit fills up."));
 
-        s.add(new Step(0, false, "You're all set",
-                "Be in your limits!"));
-
         // ===== version 2: this update =====
 
         s.add(new Step(2, false, 0, false, "Home screen widgets",
@@ -430,6 +463,60 @@ public class TourView extends FrameLayout {
 
         s.add(new Step(2, true, 0, false, "Lighter and faster",
                 "N.D.S now uses much less battery and no longer slows down other apps."));
+
+        // ===== version 3: current update (v4.4) =====
+
+        s.add(new Step(3, false, R.id.focusBtn, false, "In-Focus Timer & Stopwatch",
+                "Switch between Stopwatch and Timer right inside Focus mode. Pick quick "
+                        + "presets (15m, 25m, 45m, 1h) or set any custom HH:MM:SS countdown with "
+                        + "Start, Pause, Reset, and a completion chime."));
+
+        s.add(new Step(3, false, 0, false, "Emergency Exit History & Toggle",
+                "Tap Emergency exits left on Home to see the date and time of every used "
+                        + "exit, and use the iOS-style slider at the top to disable Emergency "
+                        + "Exit completely."));
+
+        s.add(new Step(3, false, R.id.navTasks, false, "Reminders & Tasks Together",
+                "Your quick and daily reminders now appear right at the top of the Reminder "
+                        + "tab with your tasks below, plus a single Add button for both."));
+
+        s.add(new Step(3, false, R.id.navLimits, false, "Daily Goals (Time or Opens)",
+                "In Limits > Goals, set a daily screen time goal or choose per-app goals by "
+                        + "screen time or number of opens. Once a goal is reached with Lock on, "
+                        + "the app stays locked until tomorrow."));
+
+        s.add(new Step(3, false, 0, false, "iOS Sliders & Fluid Cards",
+                "Smooth orange iOS-style sliders across Settings, Reminders, Schedule, and "
+                        + "Exit History, plus smooth scrollable cards and animations."));
+
+        s.add(new Step(3, false, 0, false, "Smarter Search & Instant Caching",
+                "App search ranks exact, prefix, camelCase, and acronym matches first, and "
+                        + "N.D.S pre-warms its offline caches during the intro for faster loading."));
+
+        // ===== version 4: post-4.4 updates =====
+
+        s.add(new Step(4, false, R.id.reelCard, false, "Reel Counter & 7-Day History",
+                "Home now shows your total Reels scrolled. Tap the card to view your 7-day "
+                        + "history and per-app breakdown across installed Social Media apps."));
+
+        s.add(new Step(4, false, R.id.focusBtn, false, "Focus Presets & Alarm",
+                "Save custom Focus presets with both timer and emergency apps before starting, "
+                        + "and hear a short alarm when your Focus timer finishes. The nav bar "
+                        + "also clears its tab highlight while in Focus setup."));
+
+        s.add(new Step(4, false, R.id.navLimits, false, "App Category Filters & Goal Sync",
+                "Filter apps by Social, Default OS, Games, Media, or Productivity in Add app "
+                        + "and Focus mode. In Goals, switch between Home limit and Custom daily "
+                        + "screen time goals."));
+
+        s.add(new Step(4, false, R.id.navTasks, false, "Reminders & Tasks Together",
+                "The Reminder tab now shows your Reminders on top and Tasks below so both "
+                        + "are visible at a glance."));
+
+        s.add(new Step(4, false, R.id.settingsBtn, false, "Retour, Updates & Card Polish",
+                "Settings now separates Tour once again (every feature) from Updates (only "
+                        + "what's new). Cards use smooth iOS-style transitions, scroll in "
+                        + "landscape, and recover automatically after updates."));
 
         return s;
     }

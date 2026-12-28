@@ -128,9 +128,9 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.VH> {
         t.setAlpha(dim ? 0.45f : 1f);
     }
 
-    // the search box: show only the apps whose name contains the text
-    public void filter(String query) {
-        List<AppList.Item> next = AppSearch.filter(all, query);
+    // the search box + category filter: show only matching apps
+    public void filter(Context ctx, int category, String query) {
+        List<AppList.Item> next = AppFilter.filter(ctx, all, category, query);
         androidx.recyclerview.widget.DiffUtil.DiffResult diff = AppSearch.diff(items, next);
         items = next;
         diff.dispatchUpdatesTo(this);

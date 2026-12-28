@@ -5,10 +5,14 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -37,9 +41,13 @@ public class FocusSetupFragment extends Fragment {
 
     private EditText hh, mm, ss;
     private TextView counter, swTime, swToggle, swReset;
+    private LinearLayout presetList;
+    private View presetScroll, presetEmpty;
     private RecyclerView list;
     private FocusPickAdapter pickAdapter;
     private String query = "";          // what is typed in the search box
+    private int category = AppFilter.ALL;
+    private long activePresetId = -1;
 
     // the stopwatch, ten times per second
     private final Runnable swTick = new Runnable() {
@@ -72,11 +80,16 @@ public class FocusSetupFragment extends Fragment {
         swTime = v.findViewById(R.id.swTime);
         swToggle = v.findViewById(R.id.swToggle);
         swReset = v.findViewById(R.id.swReset);
+        presetList = v.findViewById(R.id.focusPresetList);
+        presetScroll = v.findViewById(R.id.focusPresetScroll);
+        presetEmpty = v.findViewById(R.id.focusPresetEmpty);
         list = v.findViewById(R.id.focusPickList);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         setTime(0, 25, 0);
         updateCounter();
+        refreshPresets();
+        v.findViewById(R.id.focusSavePreset).setOnClickListener(this::askSavePreset);
 
         // stopwatch buttons
         swToggle.setOnClickListener(b -> {
@@ -121,14 +134,19 @@ public class FocusSetupFragment extends Fragment {
                 apps.addAll(filtered);
                 pickAdapter = new FocusPickAdapter(apps, picked, this::updateCounter);
                 list.setAdapter(pickAdapter);
-                pickAdapter.filter(query);   // the box may have been used while the apps loaded
+                pickAdapter.filter(requireContext(), category, query);
             });
         });
 
-        // search: only the apps whose name contains the text stay in the list (the chosen ones stay chosen)
+        // search + category filter (the chosen ones stay chosen)
         AppSearch.bind(v.findViewById(R.id.focusSearch), q -> {
             query = q;
-            if (pickAdapter != null) pickAdapter.filter(q);
+            if (pickAdapter != null) pickAdapter.filter(requireContext(), category, q);
+        });
+        LinearLayout filterChips = v.findViewById(R.id.focusFilterChips);
+        AppFilter.bindChips(requireContext(), filterChips, cat -> {
+            category = cat;
+            if (pickAdapter != null) pickAdapter.filter(requireContext(), category, query);
         });
 
         return v;
@@ -174,6 +192,150 @@ public class FocusSetupFragment extends Fragment {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    private void refreshPresets() {
+        if (!isAdded() || presetList == null) return;
+        Context ctx = requireContext();
+        float d = ctx.getResources().getDisplayMetrics().density;
+        presetList.removeAllViews();
+
+        List<FocusPresetStore.Preset> presets = FocusPresetStore.all(ctx);
+        presetScroll.setVisibility(presets.isEmpty() ? View.GONE : View.VISIBLE);
+        presetEmpty.setVisibility(presets.isEmpty() ? View.VISIBLE : View.GONE);
+
+        for (int i = 0; i < presets.size(); i++) {
+            FocusPresetStore.Preset p = presets.get(i);
+            boolean selected = p.id == activePresetId;
+
+            LinearLayout chip = new LinearLayout(ctx);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setBackgroundResource(selected
+                    ? R.drawable.glass_card_accent : R.drawable.glass_card_flat);
+            chip.setPadding((int) (14 * d), (int) (10 * d), (int) (10 * d), (int) (10 * d));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i < presets.size() - 1) lp.setMarginEnd((int) (8 * d));
+
+            LinearLayout info = new LinearLayout(ctx);
+            info.setOrientation(LinearLayout.VERTICAL);
+
+            TextView nameTv = new TextView(ctx);
+            nameTv.setText(p.name);
+            nameTv.setTextColor(ctx.getColor(R.color.text));
+            nameTv.setTextSize(13);
+            nameTv.setTypeface(null, android.graphics.Typeface.BOLD);
+            info.addView(nameTv);
+
+            TextView subTv = new TextView(ctx);
+            subTv.setText(formatPresetDuration(p.seconds) + " · " + p.apps.size()
+                    + (p.apps.size() == 1 ? " app" : " apps"));
+            subTv.setTextColor(ctx.getColor(selected ? R.color.orange_soft : R.color.text_dim));
+            subTv.setTextSize(11);
+            info.addView(subTv);
+
+            TextView delTv = new TextView(ctx);
+            delTv.setText("✕");
+            delTv.setTextColor(ctx.getColor(R.color.text_dim));
+            delTv.setTextSize(13);
+            delTv.setPadding((int) (10 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
+            delTv.setOnClickListener(x -> {
+                FocusPresetStore.delete(ctx, p.id);
+                if (activePresetId == p.id) activePresetId = -1;
+                refreshPresets();
+            });
+
+            chip.addView(info);
+            chip.addView(delTv);
+            chip.setOnClickListener(x -> applyPreset(p));
+            presetList.addView(chip, lp);
+        }
+    }
+
+    private void applyPreset(FocusPresetStore.Preset p) {
+        activePresetId = p.id;
+        long total = Math.max(1, Math.min(FocusStore.MAX_HOURS * 3600L, p.seconds));
+        int h = (int) (total / 3600L);
+        int m = (int) ((total % 3600L) / 60L);
+        int s = (int) (total % 60L);
+        setTime(h, m, s);
+
+        picked.clear();
+        Set<String> available = new LinkedHashSet<>();
+        for (AppList.Item it : apps) available.add(it.pkg);
+        for (String pkg : p.apps) {
+            if (picked.size() >= FocusStore.APP_COUNT) break;
+            if (apps.isEmpty() || available.contains(pkg)) {
+                picked.add(pkg);
+            }
+        }
+        if (pickAdapter != null) pickAdapter.notifyDataSetChanged();
+        updateCounter();
+        refreshPresets();
+        Toast.makeText(requireContext(), "Loaded \"" + p.name + "\"", Toast.LENGTH_SHORT).show();
+    }
+
+    private void askSavePreset(View source) {
+        Context ctx = requireContext();
+        long total = num(hh) * 3600L + num(mm) * 60L + num(ss);
+        if (total <= 0) {
+            Toast.makeText(ctx, "Set a timer first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (total > FocusStore.MAX_HOURS * 3600L) {
+            Toast.makeText(ctx, "Maximum is " + FocusStore.MAX_HOURS + " hours",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (picked.isEmpty()) {
+            Toast.makeText(ctx, "Pick at least 1 emergency app first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        CardDialog d = new CardDialog(ctx, R.style.NdsDialog);
+        d.setContentView(R.layout.dialog_focus_preset);
+        ((TextView) d.findViewById(R.id.presetSummary)).setText(
+                formatPresetDuration(total) + "  ·  " + picked.size()
+                        + (picked.size() == 1 ? " emergency app" : " emergency apps"));
+        EditText nameEt = d.findViewById(R.id.presetName);
+        d.findViewById(R.id.presetCancel).setOnClickListener(v -> d.dismiss());
+        d.findViewById(R.id.presetSave).setOnClickListener(v -> {
+            String name = nameEt.getText().toString().trim();
+            if (name.isEmpty()) {
+                Toast.makeText(ctx, "Enter a preset name", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            long id = System.currentTimeMillis();
+            FocusPresetStore.Preset preset = new FocusPresetStore.Preset(
+                    id, name, total, new ArrayList<>(picked));
+            FocusPresetStore.save(ctx, preset);
+            activePresetId = id;
+            d.dismiss();
+            refreshPresets();
+            Toast.makeText(ctx, "Saved \"" + name + "\"", Toast.LENGTH_SHORT).show();
+        });
+
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.CENTER);
+            w.setDimAmount(0.3f);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        BlurHelper.blurBehind(requireActivity().findViewById(R.id.main), d, source);
+        d.show();
+    }
+
+    private static String formatPresetDuration(long sec) {
+        long h = sec / 3600L;
+        long m = (sec % 3600L) / 60L;
+        long s = sec % 60L;
+        if (h > 0 && m > 0) return h + "h " + m + "m";
+        if (h > 0) return h + "h";
+        if (m > 0 && s > 0) return m + "m " + s + "s";
+        if (m > 0) return m + "m";
+        return s + "s";
     }
 
     // slides "Start Focus" up when an app is chosen, and down when none is left

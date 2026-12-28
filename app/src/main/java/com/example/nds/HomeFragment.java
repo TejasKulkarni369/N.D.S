@@ -22,12 +22,17 @@ import java.util.Locale;
 public class HomeFragment extends Fragment {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private volatile long lastTotalAll = 0L;
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             if (!isAdded()) return;
             loadData();
-            handler.postDelayed(this, 1000 - (System.currentTimeMillis() % 1000) + 5);        }
+            long delay = lastTotalAll >= 3600_000L
+                    ? 5000L   // hours+min display: no need to poll every second
+                    : (1000L - (System.currentTimeMillis() % 1000L) + 5L);
+            handler.postDelayed(this, delay);
+        }
     };
 
     private View permCard, dataGroup;
@@ -37,7 +42,7 @@ public class HomeFragment extends Fragment {
     private GlowRingView ring;
     private TextView totalTime, totalLimit;
     private View barP, barD, barO;
-    private TextView prodTime, prodPct, distTime, distPct, othTime, othPct;
+    private TextView prodTime, prodPct, distTime, distPct, othTime, othPct, reelCount, reelSub;
     private UsageRepository.Snapshot lastSnap;
 
     @Nullable
@@ -63,6 +68,8 @@ public class HomeFragment extends Fragment {
         distPct = v.findViewById(R.id.distPct);
         othTime = v.findViewById(R.id.othTime);
         othPct = v.findViewById(R.id.othPct);
+        reelCount = v.findViewById(R.id.reelCount);
+        reelSub = v.findViewById(R.id.reelSub);
 
         adapter = new AppUsageAdapter((u, rowView) -> AppDetailDialog.show(
                 requireContext(), u, UsageRepository.opensFor(lastSnap, u.pkg), rowView));
@@ -75,6 +82,9 @@ public class HomeFragment extends Fragment {
         // tapping Emergency exits opens its history & disable option
         v.findViewById(R.id.exitsCard).setOnClickListener(
                 b -> ExitHistoryDialog.show(requireActivity(), b));
+        // tapping Reels watched opens per-app breakdown & reset
+        v.findViewById(R.id.reelCard).setOnClickListener(
+                b -> ReelCounterDialog.show(requireActivity(), b, this::refreshReelCard));
         return v;
     }
 
@@ -112,6 +122,18 @@ public class HomeFragment extends Fragment {
             ring.startPulse();
             handler.post(tick);
         }
+        refreshReelCard();
+    }
+
+    private void refreshReelCard() {
+        if (!isAdded() || reelCount == null || reelSub == null) return;
+        Context ctx = requireContext();
+        int today = ReelStore.todayCount(ctx);
+        int week = ReelStore.weekTotal(ctx);
+        setTextIfChanged(reelCount, String.valueOf(week));
+        setTextIfChanged(reelSub, GuardAccessibilityService.isRunning()
+                ? "Today: " + today + "  ·  Tap for 7-day history"
+                : "Today: " + today + "  ·  Tap to enable Accessibility");
     }
 
     @Override
@@ -153,6 +175,7 @@ public class HomeFragment extends Fragment {
             for (long v : s.millis.values()) totalAll += v;
 
             final long fLeftMs = leftMs, fLimitMs = limitMs, fTotalAll = totalAll;
+            lastTotalAll = fTotalAll;
             final long fTotal = cat[0] + cat[1] + cat[2];
 
             Io.ui(getActivity(), () -> {

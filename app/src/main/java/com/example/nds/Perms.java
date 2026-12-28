@@ -97,6 +97,56 @@ public class Perms {
         return id == USAGE || id == OVERLAY || id == LISTENER || id == ACCESS || id == ADMIN;
     }
 
+    /**
+     * Single source of truth for BlockService and GuardAccessibilityService:
+     * returns true ONLY when the Settings screen belongs to a permission that is already ON,
+     * so users are never kicked out while trying to turn an OFF permission ON.
+     */
+    public static boolean shouldBlockSettingsClass(Context c, String cls) {
+        if (cls == null) return false;
+        String low = cls.toLowerCase(java.util.Locale.ROOT);
+        if (low.contains("deviceadmin") || low.contains("device_admin")) {
+            return isOn(c, ADMIN);
+        }
+        if (low.contains("accessib")) {
+            return isOn(c, ACCESS);
+        }
+        if (low.contains("notificationaccess") || low.contains("notificationlistener")) {
+            return isOn(c, LISTENER);
+        }
+        if (low.contains("usageaccess") || low.contains("usage_access")) {
+            return isOn(c, USAGE);
+        }
+        if (low.contains("drawoverlay") || low.contains("overlay")) {
+            return isOn(c, OVERLAY);
+        }
+        if (low.contains("specialaccess") || low.contains("specialappaccess")) {
+            return isOn(c, USAGE) && isOn(c, OVERLAY) && isOn(c, LISTENER);
+        }
+        return false;
+    }
+
+    private static void showRestrictedHelp(Activity a, int id, Intent target, Intent fallback) {
+        String name = TITLES[id];
+        String msg = DESCS[id]
+                + "\n\nOn Android 13+ (including Xiaomi HyperOS), if " + name
+                + " appears greyed out as a \"Restricted setting\":\n"
+                + "1. Tap Open App Info below\n"
+                + "2. Tap ⋮ (top-right) → Allow restricted settings\n"
+                + "3. Come back and turn " + name + " on";
+        new androidx.appcompat.app.AlertDialog.Builder(a)
+                .setTitle("Enable " + name)
+                .setMessage(msg)
+                .setPositiveButton("Open Settings", (d, w) -> start(a, target, fallback))
+                .setNeutralButton("Open App Info", (d, w) -> {
+                    Intent info = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + a.getPackageName()));
+                    start(a, info, new Intent(Settings.ACTION_SETTINGS));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     // tap on a row: turn it on or off
     public static void toggle(Activity a, int id) {
         if (id == ACCESS && AccessGate.canToggle(a)) {
@@ -153,6 +203,10 @@ public class Perms {
             default:   // ALARM
                 i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, uri);
                 break;
+        }
+        if (!on && (id == LISTENER || id == ACCESS) && Build.VERSION.SDK_INT >= 33) {
+            showRestrictedHelp(a, id, i, fallback);
+            return;
         }
         start(a, i, fallback);
     }

@@ -71,11 +71,26 @@
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:background="@drawable/btn_orange"
+        android:clickable="true"
+        android:focusable="true"
         android:gravity="center"
         android:text="+"
         android:textColor="@color/on_orange"
         android:textSize="20sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/goalRemove"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/glass_card_flat"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="✕"
+        android:textColor="@color/text_dim"
+        android:textSize="13sp" />
     </LinearLayout>
 
     <!-- which goal this app has: opens or screen time -->

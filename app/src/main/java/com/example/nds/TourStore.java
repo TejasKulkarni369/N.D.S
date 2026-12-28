@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 public class TourStore {
 
     // raise this by 1 whenever you add feature cards to TourView (see allSteps)
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 4;
 
     private static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("tour", Context.MODE_PRIVATE);

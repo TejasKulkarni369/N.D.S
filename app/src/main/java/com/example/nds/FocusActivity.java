@@ -376,6 +376,7 @@ public class FocusActivity extends AppCompatActivity {
         done = true;
         StopwatchStore.reset(this);   // the next Focus starts with a fresh stopwatch
         FocusTimerStore.reset(this);
+        FocusStore.playCompletionAlarm(this);
         Toast.makeText(this, "Focus complete", Toast.LENGTH_LONG).show();
         finish();
     }

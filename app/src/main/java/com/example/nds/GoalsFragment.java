@@ -34,7 +34,8 @@ public class GoalsFragment extends Fragment {
 
     private int day;                                   // the weekday being edited (0 = Monday)
     private final TextView[] chips = new TextView[7];
-    private TextView goalValue, goalDayName, goalWeek;
+    private TextView goalValue, goalDayName, goalWeek, goalModeHome, goalModeCustom, goalHomeValue, goalHomeNote;
+    private View goalCustomDaysWrap, goalCustomWrap;
     private LinearLayout appsBox;
 
     private final List<String> pkgs = new ArrayList<>();   // the apps in the "opens" list
@@ -51,8 +52,23 @@ public class GoalsFragment extends Fragment {
         goalValue = v.findViewById(R.id.goalValue);
         goalDayName = v.findViewById(R.id.goalDayName);
         goalWeek = v.findViewById(R.id.goalWeek);
+        goalModeHome = v.findViewById(R.id.goalModeHome);
+        goalModeCustom = v.findViewById(R.id.goalModeCustom);
+        goalHomeValue = v.findViewById(R.id.goalHomeValue);
+        goalHomeNote = v.findViewById(R.id.goalHomeNote);
+        goalCustomDaysWrap = v.findViewById(R.id.goalCustomDaysWrap);
+        goalCustomWrap = v.findViewById(R.id.goalCustomWrap);
         appsBox = v.findViewById(R.id.goalApps);
         LinearLayout daysBox = v.findViewById(R.id.goalDays);
+
+        goalModeHome.setOnClickListener(x -> {
+            GoalStore.setUseHomeLimit(requireContext(), true);
+            refreshScreen();
+        });
+        goalModeCustom.setOnClickListener(x -> {
+            GoalStore.setUseHomeLimit(requireContext(), false);
+            refreshScreen();
+        });
 
         day = StudyScheduler.todayIndex();
 
@@ -98,8 +114,14 @@ public class GoalsFragment extends Fragment {
                 x -> requireActivity().getSupportFragmentManager().popBackStack());
 
         refreshScreen();
-        loadApps();
         return v;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshScreen();
+        loadApps();
     }
 
     // ---------------- screen time goal ----------------
@@ -115,6 +137,26 @@ public class GoalsFragment extends Fragment {
     private void refreshScreen() {
         Context ctx = requireContext();
         float d = ctx.getResources().getDisplayMetrics().density;
+
+        boolean useHome = GoalStore.useHomeLimit(ctx);
+        Chip.style(goalModeHome, useHome, d, 12);
+        Chip.style(goalModeCustom, !useHome, d, 12);
+
+        if (useHome) {
+            goalCustomDaysWrap.setVisibility(View.GONE);
+            goalCustomWrap.setVisibility(View.GONE);
+            goalHomeValue.setVisibility(View.VISIBLE);
+            goalHomeNote.setVisibility(View.VISIBLE);
+            int m = UsageRepository.homeLimitTotalMin(ctx);
+            goalDayName.setText("Using Home screen time limit");
+            goalHomeValue.setText(m == 0 ? "No limits set" : UsageRepository.formatMinutes(m));
+            return;
+        }
+
+        goalCustomDaysWrap.setVisibility(View.VISIBLE);
+        goalCustomWrap.setVisibility(View.VISIBLE);
+        goalHomeValue.setVisibility(View.GONE);
+        goalHomeNote.setVisibility(View.GONE);
 
         for (int i = 0; i < 7; i++) Chip.style(chips[i], i == day, d, 12);
 
@@ -160,92 +202,166 @@ public class GoalsFragment extends Fragment {
     }
 
     private void refreshApps() {
+        if (!isAdded() || getContext() == null) return;
         Context ctx = requireContext();
-        float d = ctx.getResources().getDisplayMetrics().density;
         LayoutInflater inf = LayoutInflater.from(ctx);
         appsBox.removeAllViews();
 
         for (String pkg : pkgs) {
             View row = inf.inflate(R.layout.item_goal_app, appsBox, false);
-            ImageView icon = row.findViewById(R.id.goalIcon);
-            TextView name = row.findViewById(R.id.goalName);
-            TextView hint = row.findViewById(R.id.goalHint);
-            TextView value = row.findViewById(R.id.goalValue);
-            TextView chipOpens = row.findViewById(R.id.goalTypeOpens);
-            TextView chipTime = row.findViewById(R.id.goalTypeTime);
-
-            icon.setImageDrawable(AppIcons.get(ctx, pkg));
-            name.setText(UsageRepository.labelFor(ctx, pkg));
-
-            int type = GoalStore.appType(ctx, pkg);
-            boolean byTime = type == GoalStore.TYPE_TIME;
-
-            // today's numbers
-            int opens = snap == null ? 0 : UsageRepository.opensFor(snap, pkg);
-            Long ms = snap == null ? null : snap.millis.get(pkg);
-            int usedMin = ms == null ? 0 : (int) (ms / 60000);
-
-            int goal = byTime ? GoalStore.appTimeMin(ctx, pkg) : GoalStore.opens(ctx, pkg);
-            boolean reached = byTime ? (goal > 0 && usedMin >= goal) : (goal > 0 && opens >= goal);
-
-            hint.setText(byTime
-                    ? "Used " + UsageRepository.formatMinutes(usedMin) + " today"
-                    : "Opened " + opens + (opens == 1 ? " time" : " times") + " today");
-            value.setText(goal == 0 ? "Off"
-                    : (byTime ? UsageRepository.formatMinutes(goal) : String.valueOf(goal)));
-            value.setTextColor(reached ? 0xFFFF4D2E : 0xFFFF7A1A);
-
-            Chip.style(chipOpens, !byTime, d, 14);
-            Chip.style(chipTime, byTime, d, 14);
-
-            // Lock: when the goal is reached the app is blocked until tomorrow
-            TextView chipLock = row.findViewById(R.id.goalLockChip);
-            if (!GoalStore.canLock(ctx, pkg)) {
-                chipLock.setVisibility(View.GONE);   // Phone, Contacts, home screen: a warning only
-            }
-            boolean lockOn = GoalStore.lock(ctx, pkg);
-            chipLock.setText(lockOn ? "Lock: On" : "Lock: Off");
-            Chip.style(chipLock, lockOn, d, 14);
-            chipLock.setOnClickListener(x -> {
-                GoalStore.setLock(ctx, pkg, !GoalStore.lock(ctx, pkg));
-                refreshApps();
-            });
-            chipOpens.setOnClickListener(x -> {
-                GoalStore.setAppType(ctx, pkg, GoalStore.TYPE_OPENS);
-                refreshApps();
-            });
-            chipTime.setOnClickListener(x -> {
-                GoalStore.setAppType(ctx, pkg, GoalStore.TYPE_TIME);
-                refreshApps();
-            });
-
-            // - and +: opens go by 1 (hold 5), screen time by 5 minutes (hold 30)
-            int step = byTime ? 5 : 1;
-            int big = byTime ? 30 : 5;
-            row.findViewById(R.id.goalMinus).setOnClickListener(x -> adjustApp(pkg, -step));
-            row.findViewById(R.id.goalMinus).setOnLongClickListener(x -> {
-                adjustApp(pkg, -big);
-                return true;
-            });
-            row.findViewById(R.id.goalPlus).setOnClickListener(x -> adjustApp(pkg, step));
-            row.findViewById(R.id.goalPlus).setOnLongClickListener(x -> {
-                adjustApp(pkg, big);
-                return true;
-            });
+            bindAppRow(row, pkg);
             appsBox.addView(row);
         }
     }
 
-    private void adjustApp(String pkg, int delta) {
+    private void bindAppRow(View row, String pkg) {
+        if (!isAdded() || getContext() == null) return;
+        Context ctx = requireContext();
+        float d = ctx.getResources().getDisplayMetrics().density;
+
+        ImageView icon = row.findViewById(R.id.goalIcon);
+        TextView name = row.findViewById(R.id.goalName);
+        TextView hint = row.findViewById(R.id.goalHint);
+        TextView value = row.findViewById(R.id.goalValue);
+        TextView chipOpens = row.findViewById(R.id.goalTypeOpens);
+        TextView chipTime = row.findViewById(R.id.goalTypeTime);
+        TextView chipLock = row.findViewById(R.id.goalLockChip);
+        View removeBtn = row.findViewById(R.id.goalRemove);
+
+        AppIcons.bind(icon, pkg);
+        name.setText(UsageRepository.labelFor(ctx, pkg));
+
+        int type = GoalStore.appType(ctx, pkg);
+        boolean byTime = type == GoalStore.TYPE_TIME;
+
+        // today's numbers
+        int opens = snap == null ? 0 : UsageRepository.opensFor(snap, pkg);
+        Long ms = snap == null ? null : snap.millis.get(pkg);
+        int usedMin = ms == null ? 0 : (int) (ms / 60000);
+
+        int goal = byTime ? GoalStore.appTimeMin(ctx, pkg) : GoalStore.opens(ctx, pkg);
+        boolean reached = byTime ? (goal > 0 && usedMin >= goal) : (goal > 0 && opens >= goal);
+
+        hint.setText(reached
+                ? (byTime ? "Goal reached · " + UsageRepository.formatMinutes(usedMin) + " today"
+                        : "Goal reached · Opened " + opens + (opens == 1 ? " time" : " times") + " today")
+                : (byTime ? "Used " + UsageRepository.formatMinutes(usedMin) + " today"
+                        : "Opened " + opens + (opens == 1 ? " time" : " times") + " today"));
+        value.setText(goal == 0 ? "Off"
+                : (byTime ? UsageRepository.formatMinutes(goal) : String.valueOf(goal)));
+        value.setTextColor(reached ? 0xFFFF4D2E : 0xFFFF7A1A);
+
+        Chip.style(chipOpens, !byTime, d, 14);
+        Chip.style(chipTime, byTime, d, 14);
+        chipOpens.setAlpha(reached && byTime ? 0.35f : 1f);
+        chipTime.setAlpha(reached && !byTime ? 0.35f : 1f);
+
+        // Lock: when the goal is reached the app is blocked until tomorrow
+        if (!GoalStore.canLock(ctx, pkg)) {
+            chipLock.setVisibility(View.GONE);   // Phone, Contacts, home screen: a warning only
+        } else {
+            chipLock.setVisibility(View.VISIBLE);
+            boolean lockOn = GoalStore.lock(ctx, pkg);
+            chipLock.setText(lockOn ? "Lock: On" : "Lock: Off");
+            Chip.style(chipLock, lockOn, d, 14);
+            chipLock.setAlpha(reached ? 0.45f : 1f);
+            chipLock.setOnClickListener(x -> {
+                if (reached) {
+                    android.widget.Toast.makeText(ctx,
+                            "Goal completed today · locked until tomorrow",
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                GoalStore.setLock(ctx, pkg, !GoalStore.lock(ctx, pkg));
+                bindAppRow(row, pkg);
+            });
+        }
+
+        chipOpens.setOnClickListener(x -> {
+            if (reached) {
+                if (byTime) {
+                    android.widget.Toast.makeText(ctx,
+                            "Screen time goal completed · cannot switch until tomorrow",
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            GoalStore.setAppType(ctx, pkg, GoalStore.TYPE_OPENS);
+            if (GoalStore.opens(ctx, pkg) == 0) GoalStore.setOpens(ctx, pkg, 5);
+            bindAppRow(row, pkg);
+        });
+        chipTime.setOnClickListener(x -> {
+            if (reached) {
+                if (!byTime) {
+                    android.widget.Toast.makeText(ctx,
+                            "Opens goal completed · cannot switch until tomorrow",
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            GoalStore.setAppType(ctx, pkg, GoalStore.TYPE_TIME);
+            if (GoalStore.appTimeMin(ctx, pkg) == 0) GoalStore.setAppTimeMin(ctx, pkg, 30);
+            bindAppRow(row, pkg);
+        });
+
+        // - and +: opens go by 1 (hold 5), screen time by 5 minutes (hold 30)
+        int step = byTime ? 5 : 1;
+        int big = byTime ? 30 : 5;
+        View minusBtn = row.findViewById(R.id.goalMinus);
+        View plusBtn = row.findViewById(R.id.goalPlus);
+        minusBtn.setAlpha(reached ? 0.4f : 1f);
+        plusBtn.setAlpha(reached ? 0.4f : 1f);
+        minusBtn.setOnClickListener(x -> {
+            if (reached) {
+                android.widget.Toast.makeText(ctx,
+                        "Goal completed today · cannot change until tomorrow",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            adjustApp(row, pkg, -step);
+        });
+        minusBtn.setOnLongClickListener(x -> {
+            if (reached) return true;
+            adjustApp(row, pkg, -big);
+            return true;
+        });
+        plusBtn.setOnClickListener(x -> {
+            if (reached) {
+                android.widget.Toast.makeText(ctx,
+                        "Goal completed today · cannot change until tomorrow",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            adjustApp(row, pkg, step);
+        });
+        plusBtn.setOnLongClickListener(x -> {
+            if (reached) return true;
+            adjustApp(row, pkg, big);
+            return true;
+        });
+
+        if (removeBtn != null) {
+            boolean distracting = CategoryStore.get(ctx, pkg) == CategoryStore.DISTRACTING;
+            removeBtn.setVisibility(distracting || reached ? View.GONE : View.VISIBLE);
+            removeBtn.setOnClickListener(x -> {
+                GoalStore.removeApp(ctx, pkg);
+                pkgs.remove(pkg);
+                appsBox.removeView(row);
+            });
+        }
+    }
+
+    private void adjustApp(View row, String pkg, int delta) {
+        if (!isAdded() || getContext() == null) return;
         Context ctx = requireContext();
         if (GoalStore.appType(ctx, pkg) == GoalStore.TYPE_TIME) {
             int cur = GoalStore.appTimeMin(ctx, pkg);
-            GoalStore.setAppTimeMin(ctx, pkg, (cur == 0 && delta > 0) ? 30 : cur + delta);  // starts at 30 min
+            GoalStore.setAppTimeMin(ctx, pkg, (cur == 0 && delta > 0) ? 30 : cur + delta);
         } else {
             int cur = GoalStore.opens(ctx, pkg);
-            GoalStore.setOpens(ctx, pkg, (cur == 0 && delta > 0) ? 5 : cur + delta);        // starts at 5 opens
+            GoalStore.setOpens(ctx, pkg, (cur == 0 && delta > 0) ? 5 : cur + delta);
         }
-        refreshApps();
+        bindAppRow(row, pkg);
     }
 
     // "+ Add another app": a list of every app
@@ -253,6 +369,7 @@ public class GoalsFragment extends Fragment {
         Context ctx = requireContext();
         CardDialog dlg = new CardDialog(ctx, R.style.NdsDialog);
         dlg.setContentView(R.layout.dialog_pick_app);
+        dlg.findViewById(R.id.pickClose).setOnClickListener(v -> dlg.dismiss());
         RecyclerView list = dlg.findViewById(R.id.pickList);
         list.setLayoutManager(new LinearLayoutManager(ctx));
 
