@@ -40,7 +40,16 @@ public class StudyFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (!isHidden()) reload();
+    }
 
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && isResumed()) reload();
+    }
+
+    private void reload() {
         List<StudyAdapter.Item> items = build(StudyStore.load(requireContext()));
         list.setAdapter(new StudyAdapter(items,
                 s -> ((MainActivity) requireActivity()).openStudyEditor(s.id)));

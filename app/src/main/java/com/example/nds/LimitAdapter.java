@@ -27,9 +27,50 @@ public class LimitAdapter extends RecyclerView.Adapter<LimitAdapter.VH> {
         this.listener = listener;
     }
 
-    public void setItems(List<AppUsage> items) {
-        this.items = items;
-        notifyDataSetChanged();
+    public void setItems(List<AppUsage> list) {
+        final List<AppUsage> old = items;
+        if (old.size() == list.size()) {
+            boolean same = true;
+            for (int i = 0; i < old.size(); i++) {
+                AppUsage a = old.get(i);
+                AppUsage b = list.get(i);
+                if (!a.pkg.equals(b.pkg) || a.usedMin != b.usedMin
+                        || a.limitMin != b.limitMin || !a.name.equals(b.name)) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) return;
+        }
+        androidx.recyclerview.widget.DiffUtil.DiffResult diff =
+                androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                        new androidx.recyclerview.widget.DiffUtil.Callback() {
+                            @Override
+                            public int getOldListSize() {
+                                return old.size();
+                            }
+
+                            @Override
+                            public int getNewListSize() {
+                                return list.size();
+                            }
+
+                            @Override
+                            public boolean areItemsTheSame(int oldPos, int newPos) {
+                                return old.get(oldPos).pkg.equals(list.get(newPos).pkg);
+                            }
+
+                            @Override
+                            public boolean areContentsTheSame(int oldPos, int newPos) {
+                                AppUsage a = old.get(oldPos);
+                                AppUsage b = list.get(newPos);
+                                return a.usedMin == b.usedMin
+                                        && a.limitMin == b.limitMin
+                                        && a.name.equals(b.name);
+                            }
+                        });
+        items = list;
+        diff.dispatchUpdatesTo(this);
     }
 
     static class VH extends RecyclerView.ViewHolder {

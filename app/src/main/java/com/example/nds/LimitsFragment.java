@@ -51,7 +51,18 @@ public class LimitsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        refresh();
+        if (!isHidden()) refresh();
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && isResumed() && list != null) {
+            // Keep cached list visible during the slide; refresh quietly after transition settles
+            list.postDelayed(() -> {
+                if (isAdded() && !isHidden()) refresh();
+            }, 340L);
+        }
     }
 
     private void refresh() {

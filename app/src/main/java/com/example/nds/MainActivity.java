@@ -101,6 +101,14 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             current = savedInstanceState.getInt("tab", 0);
+            FragmentManager fm = getSupportFragmentManager();
+            if (fm.getBackStackEntryCount() == 0) {
+                FragmentTransaction fix = fm.beginTransaction();
+                Fragment active = fm.findFragmentByTag("tab_" + current);
+                hideAllVisible(fm, fix, active);
+                if (active != null && active.isHidden()) fix.show(active);
+                fix.commitNowAllowingStateLoss();
+            }
         } else {
             // Warm only what Home needs immediately; other icons load on demand from L2 disk cache
             final android.content.Context app = getApplicationContext();
@@ -114,7 +122,7 @@ public class MainActivity extends AppCompatActivity {
                 AppIcons.preloadPackages(app, CategoryStore.distractingPackages(app));
             });
             getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.fragmentContainer, new HomeFragment())
+                    .replace(R.id.fragmentContainer, new HomeFragment(), "tab_0")
                     .commit();
             if (Perf.intro(this)) {
                 prepareEntrance();
@@ -545,69 +553,67 @@ public class MainActivity extends AppCompatActivity {
         select(tab);
     }
 
+    private void hideAllVisible(FragmentManager fm, FragmentTransaction t,
+                                @androidx.annotation.Nullable Fragment except) {
+        for (Fragment existing : fm.getFragments()) {
+            if (existing == null || existing == except || !existing.isAdded()) continue;
+            if (existing.getId() != R.id.fragmentContainer) continue;
+            if (!existing.isHidden()) t.hide(existing);
+        }
+    }
+
+    private void pushPage(Fragment f, String backTag) {
+        FragmentManager fm = getSupportFragmentManager();
+        FragmentTransaction t = pageTx();
+        hideAllVisible(fm, t, null);
+        t.add(R.id.fragmentContainer, f).addToBackStack(backTag).commit();
+    }
+
     // opens the separate task page (id 0 = new task)
     public void openTaskEditor(long taskId) {
-        pageTx().replace(R.id.fragmentContainer, TaskEditFragment.newInstance(taskId))
-                .addToBackStack("editor")
-                .commit();
+        pushPage(TaskEditFragment.newInstance(taskId), "editor");
     }
 
     // opens the Focus setup page (timer + emergency apps)
     public void openFocusSetup() {
-        pageTx().replace(R.id.fragmentContainer, new FocusSetupFragment())
-                .addToBackStack("editor")
-                .commit();
+        pushPage(new FocusSetupFragment(), "editor");
     }
 
     // opens the list of apps used today (from the Today's balance card)
     public void openUsedToday() {
-        pageTx().replace(R.id.fragmentContainer, new UsedTodayFragment())
-                .addToBackStack("editor")
-                .commit();
+        pushPage(new UsedTodayFragment(), "editor");
     }
 
     // opens the study schedule
     public void openStudy() {
-        pageTx().replace(R.id.fragmentContainer, new StudyFragment())
-                .addToBackStack("editor")
-                .commit();
+        pushPage(new StudyFragment(), "editor");
     }
 
     // opens one study session to add or edit (id 0 = new session)
     public void openStudyEditor(long id) {
-        pageTx().replace(R.id.fragmentContainer, StudyEditFragment.newInstance(id))
-                .addToBackStack("editor")
-                .commit();
+        pushPage(StudyEditFragment.newInstance(id), "editor");
     }
 
     // opens the Apps page (tag apps Productive / Distracting / Other) from "Add app"
     public void openApps() {
-        pageTx().replace(R.id.fragmentContainer, new AppsFragment())
-                .addToBackStack("editor")
-                .commit();
+        pushPage(new AppsFragment(), "editor");
     }
 
     // Tasks > Reminders
     public void openReminders() {
         if (tour != null) return;
-        pageTx().replace(R.id.fragmentContainer, new RemindersFragment())
-                .addToBackStack("editor")
-                .commit();
+        pushPage(new RemindersFragment(), "editor");
     }
 
     // Settings > Goals
     public void openGoals() {
         if (tour != null) return;
-        pageTx().replace(R.id.fragmentContainer, new GoalsFragment())
-                .addToBackStack("editor")
-                .commit();
+        pushPage(new GoalsFragment(), "editor");
     }
 
     // first run only: "Choose your Distracting apps"
     public void openAppSetup() {
-        pageTx().replace(R.id.fragmentContainer, new SetupAppsFragment())
-                .addToBackStack("editor")
-                .commit();
+        pushPage(new SetupAppsFragment(), "editor");
     }
 
     // called by that page when the person taps Continue (or Back)
@@ -627,10 +633,12 @@ public class MainActivity extends AppCompatActivity {
         // from any page (Goals, a task being written, Apps...): Settings opens on top and
         // Back returns to that page. Only when Settings is already open nothing happens.
         FragmentManager fm = getSupportFragmentManager();
-        if (fm.findFragmentById(R.id.fragmentContainer) instanceof SettingsFragment) return;
-        pageTx().replace(R.id.fragmentContainer, new SettingsFragment())
-                .addToBackStack("settings")
-                .commit();
+        for (Fragment existing : fm.getFragments()) {
+            if (existing instanceof SettingsFragment && existing.isAdded() && !existing.isHidden()) {
+                return;
+            }
+        }
+        pushPage(new SettingsFragment(), "settings");
     }
 
     // closes the open page (task, Focus setup, used-today, study, apps, Settings)
@@ -659,21 +667,29 @@ public class MainActivity extends AppCompatActivity {
     private void select(int tab) {
         FragmentManager fm = getSupportFragmentManager();
 
-        // leaving an open page: close it first
+        // leaving an open page: close it synchronously so transitions never overlap
         boolean editorOpen = fm.getBackStackEntryCount() > 0;
-        if (editorOpen) fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        if (editorOpen) fm.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
 
-        if (tab == current) return;
+        if (tab == current && !editorOpen) return;
         boolean toRight = tab > current;
+        String newTag = "tab_" + tab;
+        Fragment nextFrag = fm.findFragmentByTag(newTag);
         current = tab;
 
         FragmentTransaction t = fm.beginTransaction();
-        if (Perf.pageAnim(this)) {
+        if (Perf.pageAnim(this) && !editorOpen) {
             t.setCustomAnimations(
                     toRight ? R.anim.slide_in_right : R.anim.slide_in_left,
                     toRight ? R.anim.slide_out_left : R.anim.slide_out_right);
         }
-        t.replace(R.id.fragmentContainer, fragmentFor(tab)).commit();
+        hideAllVisible(fm, t, nextFrag);
+        if (nextFrag == null) {
+            t.add(R.id.fragmentContainer, fragmentFor(tab), newTag);
+        } else if (nextFrag.isHidden()) {
+            t.show(nextFrag);
+        }
+        t.commit();
 
         // the orange pill glides smoothly in sync with the horizontal slide
         if (Perf.pageAnim(this)) {
@@ -719,8 +735,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateFocusNavState() {
         if (navPill == null) return;
-        boolean nowFocusSetup = getSupportFragmentManager()
-                .findFragmentById(R.id.fragmentContainer) instanceof FocusSetupFragment;
+        boolean nowFocusSetup = false;
+        for (Fragment existing : getSupportFragmentManager().getFragments()) {
+            if (existing instanceof FocusSetupFragment && existing.isAdded() && !existing.isHidden()) {
+                nowFocusSetup = true;
+                break;
+            }
+        }
         if (nowFocusSetup == inFocusSetup) return;
         inFocusSetup = nowFocusSetup;
         float targetAlpha = inFocusSetup ? 0f : 1f;

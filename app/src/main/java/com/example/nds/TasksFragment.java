@@ -283,8 +283,22 @@ public class TasksFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        refresh();
-        handler.postDelayed(refresher, 20_000);
+        if (!isHidden()) {
+            refresh();
+            handler.postDelayed(refresher, 20_000);
+        }
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        handler.removeCallbacks(refresher);
+        if (hidden) {
+            if (menuOpen) setMenuOpen(false, false);
+        } else if (isResumed()) {
+            refresh();
+            handler.postDelayed(refresher, 20_000);
+        }
     }
 
     private void refresh() {

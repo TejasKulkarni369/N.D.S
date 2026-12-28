@@ -93,6 +93,10 @@ public class HomeFragment extends Fragment {
         super.onResume();
         Context ctx = requireContext();
         handler.removeCallbacks(tick);
+        if (isHidden()) {
+            ring.stopPulse();
+            return;
+        }
 
         if (!PermissionUtils.hasUsageAccess(ctx)) {
             ring.stopPulse();
@@ -168,9 +172,35 @@ public class HomeFragment extends Fragment {
     }
 
     @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!isAdded()) return;
+        handler.removeCallbacks(tick);
+        if (hidden) {
+            if (ring != null) ring.stopPulse();
+        } else if (isResumed()) {
+            if (ring != null) ring.startPulse();
+            // Let the slide animation finish smoothly before refreshing stats
+            handler.postDelayed(() -> {
+                if (!isAdded() || isHidden()) return;
+                refreshReelCard();
+                loadData();
+                long delay = lastTotalAll >= 3600_000L
+                        ? 5000L
+                        : (1000L - (System.currentTimeMillis() % 1000L) + 5L);
+                handler.postDelayed(tick, delay);
+            }, 340L);
+        }
+    }
+
+    @Override
     public void onPause() {
         super.onPause();
         handler.removeCallbacks(tick);
+        if (isHidden()) {
+            ring.stopPulse();
+            return;
+        }
         ring.stopPulse();
     }
 
