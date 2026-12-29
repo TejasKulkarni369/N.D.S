@@ -1,13 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+
+    <!-- soft glass circle with a faint orange rim -->
     <path
-        android:pathData="M8.5,4.5L16,12L8.5,19.5"
-        android:strokeColor="#FFFF7A1A"
+        android:fillColor="#1FFF7A1A"
+        android:pathData="M20,3a17,17 0,1 1,0 34a17,17 0,1 1,0 -34z"
+        android:strokeColor="#59FF7A1A"
+        android:strokeWidth="1" />
+
+    <!-- slim arrow, light peach fading into orange; centred, so it turns cleanly -->
+    <path
+        android:pathData="M17.5,14L23.5,20L17.5,26"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="3" />
+        android:strokeWidth="2.4">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endColor="#FFFF6A00"
+                android:endX="23.5"
+                android:endY="26"
+                android:startColor="#FFFFD0A8"
+                android:startX="17.5"
+                android:startY="14"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
 </vector>
